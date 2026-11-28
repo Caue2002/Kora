@@ -980,6 +980,17 @@ de entrega.
   tambem (fallback lexical segue funcionando). Se virar problema
   recorrente: GEMINI_EMBEDDING_API_KEY separada ou cache de
   embeddings por texto
+- RETESTE 28/11/2026 com cota de embeddings renovada: suite de
+  retrieval 18/18 (hit@4 normal, eval_run 'retrieval' gravado como
+  origem local) e suite completa 135/135. Gemini devolveu varios 503
+  "high demand" e timeouts durante a rodada — todos absorvidos pelo
+  failover (nenhum teste reprovar por isso). 1a execucao do npm test
+  saiu 134/135 com 1 flake em evals.test.ts "pedido travado" (rubrica
+  regex nao bateu numa resposta transitoria do modelo sob saturacao);
+  o mesmo arquivo isolado e o npm test seguinte fecharam 11/11 e
+  135/135 — flake de modelo, nao regressao. Cota de embeddings segue
+  dividida entre testes e producao na mesma GEMINI_API_KEY (risco
+  documentado acima)
 
 ## Em andamento
 
