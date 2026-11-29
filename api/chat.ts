@@ -9,7 +9,7 @@ import { catalogoModelos, janelaHistorico, timeoutLlmMs } from '../shared/env.js
 import { chamarLLM, ErroLimiteModelo, streamLLM, type MensagemChat } from '../shared/llm.js';
 import type { ModeloConfig } from '../shared/env.js';
 import { estimarMensagens, estimarTokens } from '../shared/tokens.js';
-import { marcarEsgotado, prioridadeModeloLite, registrarConsumo, selecionarModelo } from '../shared/models.js';
+import { marcarEsgotado, marcarFalhaTransitoria, modeloEmCooldown, prioridadeModeloLite, registrarConsumo, selecionarModelo } from '../shared/models.js';
 import { verificarLimite } from '../shared/ratelimit.js';
 import { turnoLiberado } from '../shared/turnstile.js';
 import { extrairCodigoPedido, pedidoConfirmadoNaHistorico, pedidoFicticio } from '../shared/pedidos.js';
@@ -287,6 +287,19 @@ function persistirConversa(
   ).catch((erro) => console.warn('[chat] persistir conversa falhou:', erro));
 }
 
+// Monta a fila de failover a partir do modelo inicial. Modelos em cooldown
+// por falha transitoria (timeout/5xx/stream morto — nao sao 429) sao pulados
+// primeiro; se a fila inteira estiver em cooldown, tenta todos mesmo assim
+// — o circuit breaker reordena, nunca bloqueia a resposta
+function filaFailover(modeloInicial: ModeloConfig): ModeloConfig[] {
+  const catalogo = catalogoModelos()
+    .filter((m) => m.apiKey)
+    .sort((a, b) => a.prioridade - b.prioridade);
+  const todas = catalogo.filter((m) => m.prioridade >= modeloInicial.prioridade);
+  const saudaveis = todas.filter((m) => !modeloEmCooldown(m.id));
+  return saudaveis.length > 0 ? saudaveis : todas;
+}
+
 // Tenta gerar a resposta percorrendo a fila de modelos na ordem de prioridade
 // Em limite de cota ou falha transitoria, marca esgotado e passa ao proximo
 async function gerarComFailover(
@@ -294,10 +307,7 @@ async function gerarComFailover(
   mensagens: MensagemChat[],
   comTools = false,
 ): Promise<{ texto: string; modelo: ModeloConfig; tokensUso?: number } | null> {
-  const catalogo = catalogoModelos()
-    .filter((m) => m.apiKey)
-    .sort((a, b) => a.prioridade - b.prioridade);
-  const fila = catalogo.filter((m) => m.prioridade >= modeloInicial.prioridade);
+  const fila = filaFailover(modeloInicial);
 
   for (const modelo of fila) {
     try {
@@ -309,7 +319,9 @@ async function gerarComFailover(
         void marcarEsgotado(modelo.id);
         continue;
       }
-      // falha transitoria: tenta o proximo modelo preservando a conversa
+      // Falha transitoria: cooldown curto evita que o proximo request
+      // pague o mesmo timeout de novo; preserva a conversa no proximo modelo
+      marcarFalhaTransitoria(modelo.id);
       console.warn(`[chat] falha no modelo ${modelo.provedor}:`, erro);
       continue;
     }
@@ -353,10 +365,7 @@ async function streamComFailover(
   mensagens: MensagemChat[],
   comTools = false,
 ): Promise<{ stream: ReadableStream<Uint8Array>; modelo: ModeloConfig } | null> {
-  const catalogo = catalogoModelos()
-    .filter((m) => m.apiKey)
-    .sort((a, b) => a.prioridade - b.prioridade);
-  const fila = catalogo.filter((m) => m.prioridade >= modeloInicial.prioridade);
+  const fila = filaFailover(modeloInicial);
 
   for (const modelo of fila) {
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
@@ -381,7 +390,9 @@ async function streamComFailover(
         throw new Error('stream sem primeiro chunk no prazo');
       }
       if (primeiro.done || !primeiro.value || primeiro.value.length === 0) {
-        // Stream vazio ou morto antes do primeiro byte: proximo modelo
+        // Stream vazio ou morto antes do primeiro byte: cooldown para o
+        // proximo request nao pagar o mesmo timeout, e proximo modelo agora
+        marcarFalhaTransitoria(modelo.id);
         void reader.cancel().catch(() => undefined);
         continue;
       }
@@ -411,6 +422,7 @@ async function streamComFailover(
         void marcarEsgotado(modelo.id);
         continue;
       }
+      marcarFalhaTransitoria(modelo.id);
       console.warn(`[chat] stream falhou no modelo ${modelo.provedor}:`, erro);
       continue;
     }
@@ -448,12 +460,11 @@ async function webHandler(req: Request): Promise<Response> {
     mensagemBruta.length > 0 ? mensagemBruta : '(o usuario enviou somente uma foto como evidencia)';
 
   // Anti-abuso (Cloudflare Turnstile): ATIVO desde 26/11/2026 — apos as
-  // correcoes de SW e CSP o widget voltou a emitir tokens em producao;
-  // sem token valido o /api/chat responde 403 (ver shared/turnstile.ts)
+  // correcoes de SW e CSP o widget voltou a emitir tokens em producao.
+  // O siteverify NAO e awaited aqui: dispara em paralelo com o bloco de
+  // contexto mais abaixo (e independente dele) — o tempo da Cloudflare
+  // sai do caminho critico de toda mensagem valida
   const tokenTurnstile = typeof corpo.turnstileToken === 'string' ? corpo.turnstileToken : undefined;
-  if (!(await turnoLiberado(tokenTurnstile, ip))) {
-    return json(403, { erro: 'Verificacao de seguranca falhou. Recarregue a pagina e tente novamente.' });
-  }
 
   const historico = normalizarHistorico(corpo.historico);
   const janela = janelaHistorico() * 2;
@@ -547,6 +558,9 @@ async function webHandler(req: Request): Promise<Response> {
   // cache elegivel) nao usa nenhum dos dois: pula a chamada ao Gemini e
   // corta uma round-trip inteira do caminho critico
   const precisaEmbedding = !semContextoRAG || cacheElegivel;
+  // Siteverify do Turnstile em paralelo com todo o contexto: so depende do
+  // token do corpo, nao do pipeline — o await acontece no Promise.all abaixo
+  const pTurnstile = turnoLiberado(tokenTurnstile, ip);
   const pVetores = precisaEmbedding ? embedTexts([mensagem]) : Promise.resolve(null);
   // A busca RAG depende so do embedding: dispara em paralelo com a selecao
   // de modelo, diretrizes e cache — corta uma round-trip inteira do caminho
@@ -560,7 +574,7 @@ async function webHandler(req: Request): Promise<Response> {
     dispositivoId && historicoJanela.length === 0
       ? buscarMemorias(dispositivoId)
       : Promise.resolve([]);
-  const [vetores, diretrizes, modeloPreferido, cache, memorias] = await Promise.all([
+  const [vetores, diretrizes, modeloPreferido, cache, memorias, turnoOk] = await Promise.all([
     pVetores,
     carregarDiretrizes(),
     selecionarModelo(tokensEntradaPrev, prioridadeMinima),
@@ -568,7 +582,13 @@ async function webHandler(req: Request): Promise<Response> {
       ? pVetores.then((v) => (v?.[0] ? buscarCache(v[0], chaveCache) : null))
       : Promise.resolve(null),
     pMemoria,
+    pTurnstile,
   ]);
+  // Sem token valido o /api/chat responde 403 — a checagem so agora espera
+  // porque o siteverify já rodou em paralelo durante todo o contexto
+  if (!turnoOk) {
+    return json(403, { erro: 'Verificacao de seguranca falhou. Recarregue a pagina e tente novamente.' });
+  }
   const blocoMemoria = montarBlocoMemoria(memorias);
   const embedding = vetores?.[0];
   const busca = await pBusca;

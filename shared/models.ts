@@ -25,6 +25,32 @@ interface UsoMemoria extends UsoModelo {
 }
 const usoMemoria = new Map<number, UsoMemoria>();
 
+// Circuit breaker de falhas transitorias: timeout, 5xx e stream vazio nao
+// sao 429 (nao passam por marcarEsgotado), mas um modelo pendurado tambem
+// nao pode ser a primeira opcao de todo request seguinte — cada retry
+// pagaria o timeout inteiro de novo (cauda de latencia vista nas metricas).
+// Cooldown curto em memoria, melhor esforco por instancia: durante a
+// janela o modelo e pulado na selecao e nas filas de failover
+const FALHA_TRANSITORIA_MS = 120_000;
+const cooldownAte = new Map<number, number>();
+
+// Marca o modelo como suspeito apos falha transitoria (timeout/5xx/stream
+// morto). Nunca chamada para erro de cota — esse caso usa marcarEsgotado
+export function marcarFalhaTransitoria(modeloId: number): void {
+  cooldownAte.set(modeloId, Date.now() + FALHA_TRANSITORIA_MS);
+}
+
+// true enquanto o cooldown de falha transitoria estiver vigente
+export function modeloEmCooldown(modeloId: number): boolean {
+  const ate = cooldownAte.get(modeloId);
+  if (ate === undefined) return false;
+  if (ate <= Date.now()) {
+    cooldownAte.delete(modeloId);
+    return false;
+  }
+  return true;
+}
+
 // Cache curto do consumo de cotas lido do banco: a consulta entrava no
 // caminho critico de cada mensagem e o estado muda devagar. 10s de
 // defasagem e seguro porque um 429 real ainda e tratado pelo failover;
@@ -269,13 +295,19 @@ export async function selecionarModelo(
     cacheUsos = { mapa: usos, expira: Date.now() + TTL_CACHE_USOS_MS };
   }
 
-  for (const modelo of catalogo) {
-    const base = usos.get(modelo.id) ?? consumoMemoria(modelo.id);
-    // Esgotamento marcado nesta instancia (apos um 429) vale mesmo quando
-    // o cache/DB ainda mostra o modelo como disponivel
-    const usoMem = consumoMemoria(modelo.id);
-    const uso = usoMem.esgotado && !base.esgotado ? { ...base, esgotado: true } : base;
-    if (temFolga(uso, tokensEntradaEstimados)) return modelo;
+  // Duas passagens: a primeira pula modelos em cooldown por falha
+  // transitoria; se TODOS estiverem assim, a segunda ignora o cooldown —
+  // o circuit breaker reordena a fila, nunca deixa o chat sem modelo
+  for (const ignorarCooldown of [true, false]) {
+    for (const modelo of catalogo) {
+      if (ignorarCooldown && modeloEmCooldown(modelo.id)) continue;
+      const base = usos.get(modelo.id) ?? consumoMemoria(modelo.id);
+      // Esgotamento marcado nesta instancia (apos um 429) vale mesmo quando
+      // o cache/DB ainda mostra o modelo como disponivel
+      const usoMem = consumoMemoria(modelo.id);
+      const uso = usoMem.esgotado && !base.esgotado ? { ...base, esgotado: true } : base;
+      if (temFolga(uso, tokensEntradaEstimados)) return modelo;
+    }
   }
   return null;
 }

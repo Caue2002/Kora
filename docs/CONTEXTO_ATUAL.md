@@ -991,6 +991,24 @@ de entrega.
   135/135 — flake de modelo, nao regressao. Cota de embeddings segue
   dividida entre testes e producao na mesma GEMINI_API_KEY (risco
   documentado acima)
+- Quarta rodada de latencia (28/11/2026), guiada por analise das
+  metricas_chat (mediana ~1.1s, p95 ~18s): a cauda vinha de failover
+  sequencial — timeout/5xx/stream vazio NAO marcavam nada (so 429
+  marcava esgotado), entao todo request seguinte retentava o mesmo
+  modelo doente e pagava o timeout de 15s de novo. Dois fixes
+  aditivos: (1) circuit breaker em shared/models.ts —
+  marcarFalhaTransitoria/modeloEmCooldown dao cooldown de 2min em
+  memoria por falha transitoria; selecionarModelo faz duas passagens
+  (pula cooldown, depois ignora se TODOS estiverem assim — nunca
+  deixa o chat sem modelo) e as filas de failover de api/chat.ts usam
+  filaFailover() que prefere modelos fora de cooldown; (2) Turnstile
+  siteverify saiu do caminho serial — pTurnstile dispara em paralelo
+  com embedding/RAG/cotas/memoria e so e awaited no Promise.all do
+  contexto (~100-300ms a menos em toda mensagem valida; 403 continua
+  identico). Descartados apos a analise: function calling (0.3% das
+  mensagens), reordenacao do catalogo por velocidade (troca
+  qualidade por latencia) e LIMIAR_INSPECAO/prompt (ganho marginal).
+  Verificado: typecheck limpo, 135/135 testes, vite build ok
 
 ## Em andamento
 
