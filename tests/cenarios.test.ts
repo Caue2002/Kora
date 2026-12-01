@@ -109,7 +109,7 @@ describe('Cenarios fixos da Kora', () => {
     const r = await perguntar('que dia é hoje?');
     expect(r.status).toBe(200);
     expect(r.resposta).toBeTruthy();
-    // deve responder a data sem forcar formato de triagem
-    expect(r.resposta!).toMatch(/\d{2}\/\d{2}|novembro|sábado|sabado/i);
+    // deve responder a data sem forcar formato de triagem (dd/mm ou "N de mes")
+    expect(r.resposta!).toMatch(/\d{1,2}\/\d{1,2}|\d{1,2}º?\s*de\s+[a-zç]+/i);
   }, 150000);
 });

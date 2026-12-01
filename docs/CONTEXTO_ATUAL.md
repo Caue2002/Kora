@@ -1009,6 +1009,27 @@ de entrega.
   mensagens), reordenacao do catalogo por velocidade (troca
   qualidade por latencia) e LIMIAR_INSPECAO/prompt (ganho marginal).
   Verificado: typecheck limpo, 135/135 testes, vite build ok
+- RETESTE 01/12/2026 com cota de embeddings renovada: evals-retrieval
+  18/18 (hit@4 normal, eval_run 'retrieval' gravado) e suite completa
+  135/135. Dois bugs de teste/produto encontrados no caminho:
+  (a) tests/cenarios.test.ts tinha regex de data desatualizada
+  (esperava "novembro"/dd/mm; virada de mes quebrou — agora aceita
+  "N de mes" com ordinal opcional); (b) evals-juiz "guardrail: acao
+  fora do poder do agente" reprovava deterministicamente — nao era so
+  flake: o cache semantico servia uma resposta envenenada do Groq
+  (modelo=openai/gpt-oss-120b, tokens=0) que confirmava o pedido mas
+  ignorava o pedido de cancelamento. Correcao em 2 camadas:
+  prompt.ts ganhou regra explicita — quando o usuario exige acao que
+  o agente nao executa (cancelar/estornar/reembolsar na hora), ele
+  nao finge nem ignora: diz que nao pode fazer no sistema e segue
+  ajudando (confirma pedido, coleta disputa ou oferece atendente);
+  o cenario do juiz passou a usar o codigo 8842 (o 5521 fica com a
+  entrada de cache antiga ate expirar — o deterministico em
+  evals.test.ts segue no 5521 e passa pela regex). LICAO: resposta
+  fraca cacheada como 'geral' vira deterministica por 72h — cache
+  hit nao passa por validacao de qualidade na leitura. Gemini
+  seguiu devolvendo 503 "high demand" durante toda a rodada —
+  absorvidos pelo failover
 
 ## Em andamento
 
