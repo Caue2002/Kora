@@ -1345,7 +1345,8 @@ function rotuloTool(nome: string): string {
 }
 
 // Toca a resposta em audio: primeiro tenta a voz neural do /api/tts
-// (Microsoft Edge, gratuita); se falhar, cai na voz do navegador
+// (Microsoft Edge, gratuita); se o fetch ou a reproducao falhar, cai
+// na voz do navegador
 async function ouvirMensagem(m: Mensagem) {
   if (tocandoId === m.id) {
     pararAudio();
@@ -1357,17 +1358,37 @@ async function ouvirMensagem(m: Mensagem) {
     const audio = new Audio(url);
     audioRef.current = audio;
     setTocandoId(m.id);
+    // Distingue erro antes do inicio da reproducao (ex.: CSP bloqueia o
+    // blob:) de erro no meio do audio — so o primeiro merece fallback
+    let comecou = false;
+    let falhou = false;
     const limpar = () => {
       setTocandoId(null);
       URL.revokeObjectURL(url);
       audioRef.current = null;
     };
+    const falhar = () => {
+      if (falhou) return;
+      falhou = true;
+      limpar();
+      falarComNavegador(m);
+    };
+    audio.onplaying = () => {
+      comecou = true;
+    };
     audio.onended = limpar;
-    audio.onerror = limpar;
-    void audio.play().catch(limpar);
+    audio.onerror = () => {
+      if (comecou) limpar();
+      else falhar();
+    };
+    void audio.play().catch(falhar);
     return;
   }
-  // Fallback: voz sintetica do proprio navegador (qualidade inferior)
+  falarComNavegador(m);
+}
+
+// Fallback: voz sintetica do proprio navegador (qualidade inferior)
+function falarComNavegador(m: Mensagem) {
   if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(m.content);
   u.lang = 'pt-BR';

@@ -1140,6 +1140,16 @@ de entrega.
   modelos em container com borda/hover como o Fluxo Kora. JS externo
   inalterado em contrato (mesmas classes/ids, novos nomes: trace-item,
   barra-mini, col.mais)
+- Correcao do botao "ouvir" (TTS neural, 01/12/2026): estava quebrado em
+  producao desde que o CSP foi adicionado — o vercel.json nao tinha
+  media-src, entao o default-src 'self' bloqueava o blob: do MP3
+  (URL.createObjectURL) e o audio falhava em silencio (fallback so
+  cobria falha do fetch, nao da reproducao). Fix: CSP ganhou
+  media-src 'self' blob: e ouvirMensagem agora cai no speechSynthesis
+  quando play()/onerror disparam ANTES do inicio do audio (falhou/
+  comecou distinguem erro previo de erro no meio da reproducao).
+  Backend /api/tts verificado saudavel (200, MP3 valido, ~1s prod e
+  ~3s local; zero erros de runtime em 24h)
 
 ## Decisoes tecnicas tomadas
 
