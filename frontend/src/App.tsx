@@ -38,6 +38,13 @@ interface TurnstileApi {
 }
 
 const AVISOS = ['util', 'confuso', 'incompleto', 'prolixo'] as const;
+// Rotulos amigaveis exibidos nos botoes de avaliacao (valor interno mantem o slug enviado a API)
+const ROTULO_AVALIACAO: Record<string, string> = {
+  util: 'util',
+  confuso: 'confuso',
+  incompleto: 'incompleto',
+  prolixo: 'muito longo',
+};
 
 // Sugestoes rapidas por perfil: cada papel do marketplace tem situacoes tipicas diferentes
 const SUGESTOES_POR_PERFIL: Record<PerfilId, string[]> = {
@@ -1625,7 +1632,7 @@ function pararAudio() {
                             setAvaliacaoAberta(null);
                           }}
                         >
-                          {a}
+                          {ROTULO_AVALIACAO[a]}
                         </button>
                       ))}
                     </div>

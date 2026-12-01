@@ -1060,6 +1060,11 @@ de entrega.
   D08 sincronizadas com o catalogo atual de 12 slots (10 Gemini, Groq e
   Pollinations); sem alteracao de comportamento.
 
+- Rotulo do botao de avaliacao (01/12/2026): a opcao "prolixo" passou a
+  exibir "muito longo" na UI (ROTULO_AVALIACAO em frontend/src/App.tsx).
+  O valor interno enviado a API/DB segue sendo 'prolixo' — backend,
+  migrations e relatorio_feedback.mjs inalterados.
+
 ## Em andamento
 
 - Deploy em producao na Vercel: projeto `nori-agente-ai`, dominio de
