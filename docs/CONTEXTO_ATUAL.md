@@ -1030,6 +1030,31 @@ de entrega.
   hit nao passa por validacao de qualidade na leitura. Gemini
   seguiu devolvendo 503 "high demand" durante toda a rodada —
   absorvidos pelo failover
+- Ensaio funcional ponta a ponta (01/12/2026, dev-server local +
+  chamadas reais): todos os fluxos principais verificados — triagem
+  multi-turno de disputa, confirmacao por codigo, pergunta meta,
+  recusa de injecao, regra nova de acao fora do poder (cancelamento),
+  /api/caso (extracao LLM ok), /api/parecer, /api/handoff,
+  /api/memoria (gravou resumo), /api/feedback, /api/conversa,
+  /api/metricas, /api/tts (mp3), /api/stt (validacao), MCP
+  initialize/tools/list e A2A message/send com chave. DOIS ACHADOS:
+  (a) "segue a foto" SEM anexo gerava "Recebi a foto, obrigado!" —
+  o modelo alucinava recebimento; corrigido com marcador negativo
+  em api/chat.ts (MENCAO_FOTO: mencao a foto/imagem/enviei sem
+  anexo injeta "[usuario mencionou foto, mas NAO anexou imagem]"
+  no turno — verificado: resposta passou a pedir o envio pelo
+  clipe); (b) BUG REAL de permissao: tabelas casos (0007) e
+  rate_limits (0008) nunca receberam GRANT para service_role —
+  PostgREST responde 42501, /api/caso nao persistia nem retornava
+  estado (o POST devolvia o estado extraido pelo fallback, mas o
+  GET sempre voltava null — card de caso nao restaurava). Em
+  producao o mesmo problema existia. Correcao:
+  database/migrations/0023_grants_casos_rate_limits.sql criada e
+  APLICADA em 01/12/2026 via SQL Editor pelo usuario (MCP Supabase
+  estava fora do ar na sessao); verificado via PostgREST (200 nas
+  duas tabelas) e POST+GET /api/caso persistindo de verdade.
+  rate_limits segue funcional via RPC
+  security-definer, mas o grant fecha o acesso direto tambem
 
 ## Em andamento
 

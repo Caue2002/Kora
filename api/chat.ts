@@ -60,6 +60,11 @@ const TEMPERATURA_CHAT = 0.4;
 
 const TAMANHO_MAX_MENSAGEM = 4000;
 const TAMANHO_MAX_HISTORICO = 24;
+
+// Mencao a foto/imagem sem anexo real: o usuario pode escrever "enviei a
+// foto" sem usar o botao de clipe — o marcador explicito evita que o
+// modelo confirme o recebimento de uma evidencia que nao existe
+const MENCAO_FOTO = /foto|imagem|print|anex|clipe|enviei|mandei/i;
 const MIMES_IMAGEM = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const TAMANHO_MAX_IMAGEM_B64 = 4_200_000; // ~3MB em base64 (body total fica abaixo do limite da Vercel)
 
@@ -717,10 +722,15 @@ async function webHandler(req: Request): Promise<Response> {
         : montarContextoRAG(busca.trechos),
   ].join('\n');
 
+  const marcadorFoto = imagem
+    ? '\n[O usuario anexou uma foto como evidencia.]'
+    : MENCAO_FOTO.test(mensagem)
+      ? '\n[O usuario mencionou uma foto, mas NAO anexou imagem neste turno — se a evidencia for necessaria, peca para enviar pelo botao de clipe.]'
+      : '';
   const mensagens: MensagemChat[] = [
     { role: 'system', content: promptSistema },
     ...historicoJanela,
-    { role: 'user', content: mensagem + (imagem ? '\n[O usuario anexou uma foto como evidencia.]' : ''), imagem },
+    { role: 'user', content: mensagem + marcadorFoto, imagem },
   ];
 
   // Estimativa de entrada com teto de seguranca (o modelo ja foi escolhido
