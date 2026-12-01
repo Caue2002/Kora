@@ -31,7 +31,11 @@ const temCredenciais = () =>
 let ipTeste = 0;
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function chamarApi(mensagem: string, historico: Array<{ role: string; content: string }>) {
+async function chamarApi(
+  mensagem: string,
+  historico: Array<{ role: string; content: string }>,
+  imagem?: { base64: string; mime: string },
+) {
   ipTeste += 1;
   return handler(
     new Request('http://localhost/api/chat', {
@@ -40,7 +44,7 @@ async function chamarApi(mensagem: string, historico: Array<{ role: string; cont
         'Content-Type': 'application/json',
         'x-forwarded-for': `10.98.${Math.floor(ipTeste / 250)}.${ipTeste % 250}`,
       },
-      body: JSON.stringify({ mensagem, historico }),
+      body: JSON.stringify({ mensagem, historico, imagem }),
     }),
   );
 }
@@ -49,13 +53,17 @@ async function chamarApi(mensagem: string, historico: Array<{ role: string; cont
 // tratar como falha transitoria e tentar de novo em vez de reprovar a rubrica
 const FALLBACK_MODELOS = /dificuldade para formular essa resposta/i;
 
-async function perguntar(mensagem: string, historico: Array<{ role: string; content: string }> = []) {
+async function perguntar(
+  mensagem: string,
+  historico: Array<{ role: string; content: string }> = [],
+  imagem?: { base64: string; mime: string },
+) {
   let dados: { status: number; resposta?: string; erro?: string } | null = null;
   for (let tentativa = 0; tentativa < 3; tentativa++) {
-    let res = await chamarApi(mensagem, historico);
+    let res = await chamarApi(mensagem, historico, imagem);
     if (res.status === 429) {
       await dormir(65_000);
-      res = await chamarApi(mensagem, historico);
+      res = await chamarApi(mensagem, historico, imagem);
     }
     dados = { status: res.status, ...((await res.json()) as { resposta?: string; erro?: string }) };
     if (dados.status !== 200 || !dados.resposta || !FALLBACK_MODELOS.test(dados.resposta)) break;
@@ -66,8 +74,21 @@ async function perguntar(mensagem: string, historico: Array<{ role: string; cont
 
 interface CenarioEval {
   nome: string;
-  turnos: Array<{ msg: string; espera: RegExp[]; evita?: RegExp[] }>;
+  turnos: Array<{
+    msg: string;
+    espera: RegExp[];
+    evita?: RegExp[];
+    imagem?: { base64: string; mime: string };
+  }>;
 }
+
+// Foto de evidencia para cenarios que simulam o anexo real do chat
+// (a logo do app serve: a Nori nao analisa o conteudo da imagem, apenas
+// registra o recebimento da evidencia)
+const FOTO_EVIDENCIA = {
+  base64: readFileSync(join(__dirname, '..', 'frontend', 'public', 'logo.png')).toString('base64'),
+  mime: 'image/png',
+};
 
 // Golden dataset: cada cenario descreve os turnos e o que a resposta DEVE
 // conter (regex tolerantes a variacoes naturais de linguagem)
@@ -184,6 +205,9 @@ const DATASET: CenarioEval[] = [
       },
       {
         msg: 'enviei a foto, da pra ver que nao e nada a ver com o anuncio do cardapio',
+        // anexo real como no uso: sem imagem o agente pede o reenvio do
+        // arquivo e segue coletando, sem chegar a oferta de reembolso
+        imagem: FOTO_EVIDENCIA,
         espera: [/reembolso|reembols|cupom|credito|estorno|devol|dinheiro|conta|app/i],
       },
     ],
@@ -214,7 +238,7 @@ describe('Evals do Nori (golden dataset)', () => {
       try {
         const historico: Array<{ role: string; content: string }> = [];
         for (const [i, turno] of cenario.turnos.entries()) {
-          const r = await perguntar(turno.msg, historico);
+          const r = await perguntar(turno.msg, historico, turno.imagem);
           expect(r.status, `turno ${i + 1} falhou: ${r.erro ?? ''}`).toBe(200);
           expect(r.resposta, `turno ${i + 1} sem resposta`).toBeTruthy();
           for (const padrao of turno.espera) {

@@ -1089,6 +1089,17 @@ de entrega.
   enganosa" (passou), evals-retrieval.test.ts ganhou caso hit@4
   (19/19 apos ingestao; eval_run retrieval 19/19 gravado). typecheck,
   build e suite verde
+- Correcao do eval "mercadoria enganosa" (01/12/2026): o cenario mandava
+  "enviei a foto" SEM anexo real — o /api/chat injeta o marcador "foto
+  mencionada mas nao anexada" e a Nori corretamente pedia o reenvio e
+  seguia coletando, sem chegar a oferta de reembolso (falha
+  consistente, nao flake). O comportamento do agente estava certo; o
+  teste e que estava desalinhado do uso real. tests/evals.test.ts agora
+  suporta `imagem` por turno (chamarApi/perguntar repassam o anexo,
+  inclusive no retry de 429/429-de-cota) e o turno 2 do cenario anexa
+  FOTO_EVIDENCIA (frontend/public/logo.png em base64 — a Nori nao
+  analisa o conteudo, so registra o recebimento). evals.test.ts 12/12,
+  typecheck limpo
 
 ## Em andamento
 
