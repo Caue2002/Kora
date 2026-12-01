@@ -1056,6 +1056,10 @@ de entrega.
   rate_limits segue funcional via RPC
   security-definer, mas o grant fecha o acesso direto tambem
 
+- Contagem de modelos (01/12/2026): documentacao de arquitetura e a decisao
+  D08 sincronizadas com o catalogo atual de 12 slots (10 Gemini, Groq e
+  Pollinations); sem alteracao de comportamento.
+
 ## Em andamento
 
 - Deploy em producao na Vercel: projeto `nori-agente-ai`, dominio de

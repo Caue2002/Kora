@@ -52,8 +52,10 @@ Manter atualizado a cada decisao relevante para evitar reversoes indevidas.
 
 ## D08 - Modelos: Gemini principal + Groq/Gemini/Pollinations
 
-- Decisao: fila de 4 modelos gratuitos configuravel por env; catalogo e limites
-  tambem persistidos no PostgreSQL (modelos_ia, cotas_modelos).
+- Decisao original: fila de 4 modelos gratuitos configuravel por env; catalogo
+  e limites tambem persistidos no PostgreSQL (modelos_ia, cotas_modelos).
+- Estado atual (01/12/2026): fila ampliada para 12 slots — 10 modelos
+  Gemini, Groq e Pollinations — mantendo configuracao por env e cotas no banco.
 - Motivo: exigencia da especificacao; todos possuem camadas gratuitas conhecidas.
 - Ressalva: disponibilidade e limites dos free tiers devem ser confirmados
   manualmente; nomes de modelo podem ser ajustados via variaveis de ambiente

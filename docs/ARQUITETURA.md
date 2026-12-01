@@ -17,7 +17,7 @@ e compensacao sugerida.
 | Pasta | Responsabilidade |
 |---|---|
 | frontend/ | Interface responsiva mobile-first contendo apenas o chat, controle de sessao na aba (sessionStorage), envio de mensagens e acoes rapidas de resposta |
-| api/ | Funcoes serverless na Vercel: validacao de entrada, controle de orcamento de tokens, alternancia automatica entre os 4 modelos gratuitos e orquestracao do fluxo |
+| api/ | Funcoes serverless na Vercel: validacao de entrada, controle de orcamento de tokens, alternancia automatica entre os 12 modelos gratuitos e orquestracao do fluxo |
 | rag/ | Ingestao, segmentacao (chunking), geracao de embeddings e busca hibrida rapida (lexical + vetorial) no PostgreSQL |
 | coherence/ | Camada de conducao conversacional, aprendizado adaptativo controlado por regras/feedback e validacao obrigatoria de coerencia logica antes da entrega |
 | database/ | Scripts SQL, migracoes, indices e estrutura relacional/vetorial (pgvector) no Supabase |
@@ -85,14 +85,14 @@ e compensacao sugerida.
 
 ## Modelos e controle de tokens (api/)
 
-- 4 modelos gratuitos; Gemini como principal, demais na fila de contingencia.
-- Ordem de prioridade Modelo 1 a 4; ao atingir limite da janela (minuto/hora/dia),
+- 12 modelos gratuitos; Gemini como principal, demais na fila de contingencia.
+- Ordem de prioridade Modelo 1 a 12; ao atingir limite da janela (minuto/hora/dia),
   o modelo e marcado como esgotado e a requisicao passa ao proximo.
 - Estimativa de tokens antes da chamada com teto de seguranca; registro do consumo
   real (ou estimativa consolidada) apos a resposta, atualizado no PostgreSQL.
 - Janela curta de historico (ultimas 4 a 6 interacoes), resumo enxuto dos fatos
   confirmados na troca de modelo ou proximidade do teto.
-- Esgotamento total dos 4 modelos: informar temporariamente com clareza, sem inventar.
+- Esgotamento total dos 12 modelos: informar temporariamente com clareza, sem inventar.
 - Economia: cache no Supabase para contextos repetidos, limites de tamanho por
   turno, compressao de historico, observabilidade/evals em plano gratuito,
   GitHub Actions dentro da cota gratuita.
@@ -101,7 +101,7 @@ e compensacao sugerida.
 
 - PostgreSQL no Supabase com extensao pgvector.
 - Tabelas: conhecimento_chunks (regras e resolucoes com embeddings),
-  modelos_ia (catalogo dos 4 modelos), cotas_modelos (contadores por janela),
+  modelos_ia (catalogo dos 12 modelos), cotas_modelos (contadores por janela),
   feedback_respostas (avaliacoes) e de agregacao.
 - Migracao inicial: database/migrations/0001_esquema_inicial.sql
 
