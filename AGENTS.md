@@ -102,7 +102,10 @@ e `SPEC-eval-retrieval`, `SPEC-roteamento-modelos` e `SPEC-eval-baseline-ci`
 (implementadas), `SPEC-fallback-camadas`, `SPEC-fundo-inatividade`,
 `SPEC-inatividade-chat`, `SPEC-turnstile` e `SPEC-cota-reset-pacifico`
 (implementadas — a ultima alinha a janela dia de cota ao fuso de reset
-de cada provedor: Gemini=America/Los_Angeles, Groq=UTC).
+de cada provedor: Gemini=America/Los_Angeles, Groq=UTC), e
+`SPEC-reembolso-violacao-e-triagem` (implementada — oferta de
+reembolso conta/credito + cupom 10% em violacao de politica, regra de
+mercadoria enganosa e remocao do "Resumir caso").
 
 `capability-map.md` — iniciativa "impressionar na entrevista" (26/11/2026):
 7 modulos em fila de build (metricas-qualidade, eval-retrieval,

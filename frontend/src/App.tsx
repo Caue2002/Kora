@@ -69,7 +69,6 @@ const SUGESTOES_POR_PERFIL: Record<PerfilId, string[]> = {
 };
 
 // Acoes rapidas sobre o caso em andamento
-const ACAO_RESUMO = 'Faça um resumo do que já foi confirmado nesta disputa até agora.';
 const ACAO_CHECKLIST = 'Monte um checklist de conferência com as evidências pendentes desta disputa.';
 
 // Rotulos amigaveis para as categorias de disputa vindas do RAG
@@ -342,16 +341,6 @@ const iconeSol = (
 const iconeLua = (
   <Icone size={16}>
     <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-  </Icone>
-);
-const iconeResumo = (
-  <Icone size={13}>
-    <line x1="8" y1="6" x2="21" y2="6" />
-    <line x1="8" y1="12" x2="21" y2="12" />
-    <line x1="8" y1="18" x2="21" y2="18" />
-    <line x1="3" y1="6" x2="3.01" y2="6" />
-    <line x1="3" y1="12" x2="3.01" y2="12" />
-    <line x1="3" y1="18" x2="3.01" y2="18" />
   </Icone>
 );
 const iconeChecklist = (
@@ -1802,17 +1791,6 @@ function pararAudio() {
               <>
                 <div className="menu-acoes-overlay" onClick={() => setMenuAcoes(false)} />
                 <div className="menu-acoes">
-                  <button
-                    className="menu-item"
-                    disabled={enviando}
-                    onClick={() => {
-                      setMenuAcoes(false);
-                      processarEnvio(ACAO_RESUMO);
-                    }}
-                  >
-                    {iconeResumo}
-                    <span className="menu-item-label">Resumir caso</span>
-                  </button>
                   <button
                     className="menu-item"
                     disabled={enviando}

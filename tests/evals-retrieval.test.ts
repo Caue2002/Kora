@@ -69,6 +69,9 @@ const DATASET: CenarioRetrieval[] = [
   // errado" generico corretamente cai na regra de troca_item
   { nome: 'vertical mercado', consulta: 'o leite que comprei no mercado pelo app chegou vencido', esperado: 'mercado' },
   { nome: 'reembolso por pagamento', consulta: 'em quanto tempo cai o reembolso no pix?', esperado: 'forma de pagamento' },
+  // mercadoria enganosa: mesmo item nominal, aparencia diferente do catalogo
+  // (regra nova de spec/SPEC-reembolso-violacao-e-triagem.md)
+  { nome: 'mercadoria enganosa', consulta: 'o lanche que chegou nao parece nada com a foto do cardapio, veio bem menor', esperado: 'fotos do catalogo' },
 ];
 
 describe('Eval de retrieval do Nori (hit@4 no RAG)', () => {

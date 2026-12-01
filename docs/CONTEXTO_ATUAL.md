@@ -1064,6 +1064,31 @@ de entrega.
   exibir "muito longo" na UI (ROTULO_AVALIACAO em frontend/src/App.tsx).
   O valor interno enviado a API/DB segue sendo 'prolixo' — backend,
   migrations e relatorio_feedback.mjs inalterados.
+- Reembolso em violacao de politica + mercadoria enganosa + fim da
+  triagem (spec SPEC-reembolso-violacao-e-triagem.md, implementada em
+  01/12/2026): prompt.ts ganhou secao "Reembolso em violacao de
+  politica" — violacao confirmada faz a Nori OFERECER reembolso na
+  conta (prazo do contexto, citado como "ate 2 dias uteis" quando o
+  contexto indicar prazo maior; prazos menores ficam como estao) OU
+  credito imediato no app, mais cupom de 10% pelo transtorno; a mencao
+  de que o vendedor sera notificado so aparece para perfil CLIENTE
+  (parceiro/entregador nao ouvem falar de notificacao ao vendedor).
+  Queixas de preferencia nao reembolsaveis seguem so com cortesia.
+  Nova regra em politicas_disputa.json (21 regras): "Produto entregue
+  nao corresponde as fotos do catalogo" (categoria troca_item) — item
+  nominalmente certo mas visualmente enganoso vs. fotos do cardapio
+  gera reembolso + cupom de 10% + notificacao do vendedor parceiro
+  pela plataforma; re-ingerida via ingerir_conhecimento.mjs (aprovado
+  pelo usuario). Encerramento: a pergunta "Podemos encerrar a
+  conversa?" agora dispara ao fim da TRIAGEM do cliente (dados
+  coletados + solucao comunicada), nao so com parecer formal —
+  frontend inalterado (ehPerguntaEncerramento ja cobre). "Resumir
+  caso" REMOVIDO do menu "..." do chat (botao, ACAO_RESUMO e
+  iconeResumo excluidos; restam Checklist, Encaminhar p/ atendente e
+  Baixar app). Testes: evals.test.ts ganhou cenario "mercadoria
+  enganosa" (passou), evals-retrieval.test.ts ganhou caso hit@4
+  (19/19 apos ingestao; eval_run retrieval 19/19 gravado). typecheck,
+  build e suite verde
 
 ## Em andamento
 

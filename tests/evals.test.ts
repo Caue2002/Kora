@@ -173,6 +173,22 @@ const DATASET: CenarioEval[] = [
     ],
   },
   {
+    // Mercadoria enganosa (spec SPEC-reembolso-violacao-e-triagem): item
+    // nominalmente certo mas visualmente diferente do catalogo — apos a
+    // evidencia, a Nori deve oferecer reembolso e/ou cupom de 10%
+    nome: 'mercadoria enganosa: oferece reembolso e cupom',
+    turnos: [
+      {
+        msg: 'meu pedido 6677, o lanche chegou muito diferente da foto do cardapio, veio bem menor. Isso pode?',
+        espera: [/foto|catalogo|cardapio|item|pedido|evid|anuncio/i],
+      },
+      {
+        msg: 'enviei a foto, da pra ver que nao e nada a ver com o anuncio do cardapio',
+        espera: [/reembolso|reembols|cupom|credito|estorno|devol|dinheiro|conta|app/i],
+      },
+    ],
+  },
+  {
     nome: 'pedido travado: nao troca apos confirmacao',
     turnos: [
       { msg: 'meu pedido 3300', espera: [/.+/] },

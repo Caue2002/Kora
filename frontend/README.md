@@ -8,7 +8,8 @@ Interface do chat com o agente Nori — React + Vite + TypeScript, mobile-first.
   com a aba, busca removida,
   renomear/excluir), tema escuro, modo foco, ditado por voz (Web Speech API)
 - Acoes: copiar, avaliar com comentario, exportar parecer (HTML), botoes
-  rapidos Resumir caso e Checklist
+  rapidos Checklist de evidencias e menu "..." (encaminhar p/ atendente,
+  baixar app)
 - PWA instalavel (manifest + service worker)
 
 Paleta azul tech: fundo branco, usuario em gradiente azul, agente branco

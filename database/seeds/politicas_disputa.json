@@ -96,6 +96,11 @@
       "conteudo": "Quando o cliente recebe o pedido de outra pessoa (sacola trocada, endereco errado), oriente a NAO consumir os itens e a manter a embalagem como evidencia. O pedido correto deve ser rastreado e reenviado ou reembolsado; o pedido entregue por engano e recolhido pelo entregador ou descartado com registro. Nao confirme recebimento do pedido errado como se fosse o seu."
     },
     {
+      "titulo": "Produto entregue nao corresponde as fotos do catalogo",
+      "categoria": "troca_item",
+      "conteudo": "Quando o item recebido tem aparencia, tamanho, porcao ou descricao visivelmente diferentes das fotos e da descricao do cardapio do restaurante — sem ser um item de identidade diferente (isso e o caso de item errado), mas o mesmo item nominal entregue de forma enganosa (foto mostra porcao generosa e chega algo muito menor, imagem de um prato e chega algo com visual completamente diferente) — isso e violacao de politica. Exija foto do item recebido para comparar com a foto do catalogo. Divergencia confirmada gera reembolso do item (ou do pedido, se o item for essencial) mais cupom de 10% de desconto na proxima compra pelo transtorno causado ao cliente. O vendedor parceiro deve ser notificado da violacao pela plataforma, com registro do ocorrido na ficha do estabelecimento para acompanhamento."
+    },
+    {
       "titulo": "Disputas em verticais de mercado, farmacia e pet shop",
       "categoria": "quantidade",
       "conteudo": "Em verticais de produtos (mercado, farmacia, pet shop, bebidas), itens podem ser fracionados ou ter validade. Item faltante segue a regra de quantidade; produto vencido ou com lote inadequado segue a regra de seguranca alimentar/produto; medicamento exige verificacao de receita quando aplicavel. O prazo de contestacao para essas verticais e de 7 dias corridos apos a entrega."
