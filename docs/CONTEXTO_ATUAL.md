@@ -1155,6 +1155,16 @@ de entrega.
   comecou distinguem erro previo de erro no meio da reproducao).
   Backend /api/tts verificado saudavel (200, MP3 valido, ~1s prod e
   ~3s local; zero erros de runtime em 24h)
+- Latencia do "ouvir" eliminada (01/12/2026): o MP3 do /api/tts passa
+  a ser PRE-GERADO em background — prefetchFala dispara ao fim de cada
+  resposta do chat (e ao reabrir conversa, so na ultima mensagem da
+  Nori) e guarda a blob URL num Map por id da mensagem (audioFalaRef,
+  teto de 40 entradas com evicao+revogacao das mais antigas, tudo
+  revogado no unmount). ouvirMensagem toca do cache na hora; se o
+  prefetch ainda nao terminou ou falhou, gera sob demanda como antes.
+  A URL nao e mais revogada no onended — re-ouvir e instantaneo;
+  so falha antes do play() revoga/remove do cache. Custo: 1 chamada
+  /api/tts por resposta da Nori (gratuita, rate limit 30/min por IP)
 
 ## Decisoes tecnicas tomadas
 

@@ -455,6 +455,10 @@ export default function App() {
   // Id da mensagem da Nori cujo audio esta tocando (botao "ouvir")
   const [tocandoId, setTocandoId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Cache de audio TTS por id da mensagem: o MP3 e pre-gerado em
+  // background ao fim de cada resposta, entao o botao "ouvir" toca
+  // sem esperar o /api/tts
+  const audioFalaRef = useRef<Map<string, string>>(new Map());
   const [avaliacaoAberta, setAvaliacaoAberta] = useState<string | null>(null);
   const [mostrarScroll, setMostrarScroll] = useState(false);
   const [caso, setCaso] = useState<EstadoCaso | null>(null);
@@ -633,10 +637,13 @@ export default function App() {
     ultima?.scrollIntoView({ behavior: 'auto', block: 'start' });
   }, [enviando]);
 
-  // Para o audio ao desmontar o componente
+  // Para o audio ao desmontar o componente e libera os blobs do cache de fala
   useEffect(() => {
+    const cache = audioFalaRef.current;
     return () => {
       audioRef.current?.pause();
+      cache.forEach((u) => URL.revokeObjectURL(u));
+      cache.clear();
       if ('speechSynthesis' in window) speechSynthesis.cancel();
     };
   }, []);
@@ -1141,6 +1148,9 @@ export default function App() {
           doUsuario,
           { id: assistId, role: 'assistant', content: textoStream, ts: Date.now() },
         ];
+        // Pre-gera o audio da resposta em background: o botao "ouvir"
+        // toca instantaneo sem esperar o /api/tts
+        prefetchFala(assistId, textoStream);
         // A extracao do caso e textual: registra a presenca da foto como marcador
         if (enviouFoto) {
           msgsFinais[msgsFinais.length - 2] = {
@@ -1218,6 +1228,10 @@ export default function App() {
     setErro(null);
     setSidebarAberta(false);
     setPerguntaEncerramentoId(null);
+    // Pre-gera o audio da ultima resposta da Nori: se o usuario abrir
+    // o chat so para ouvir, o botao ja sai pronto
+    const ultimaNori = [...c.mensagens].reverse().find((m) => m.role === 'assistant' && m.content);
+    if (ultimaNori) prefetchFala(ultimaNori.id, ultimaNori.content);
     void buscarCaso(c.id).then((c2) => setCaso(c2));
   }
 
@@ -1351,16 +1365,39 @@ function rotuloTool(nome: string): string {
   return 'Consultando dados...';
 }
 
-// Toca a resposta em audio: primeiro tenta a voz neural do /api/tts
-// (Microsoft Edge, gratuita); se o fetch ou a reproducao falhar, cai
-// na voz do navegador
+// Pre-gera o MP3 da resposta em background para o botao "ouvir" tocar
+// sem espera; guarda a blob URL no cache por id da mensagem (limite de
+// 40 entradas — as mais antigas sao revogadas para nao vazar memoria)
+function prefetchFala(id: string, texto: string) {
+  if (!texto || audioFalaRef.current.has(id)) return;
+  void gerarAudioFala(texto).then((url) => {
+    if (!url) return;
+    if (audioFalaRef.current.size >= 40) {
+      const primeiro = audioFalaRef.current.keys().next().value;
+      if (primeiro !== undefined) {
+        const antigo = audioFalaRef.current.get(primeiro);
+        if (antigo) URL.revokeObjectURL(antigo);
+        audioFalaRef.current.delete(primeiro);
+      }
+    }
+    audioFalaRef.current.set(id, url);
+  });
+}
+
+// Toca a resposta em audio: usa o MP3 pre-gerado em cache (ou gera sob
+// demanda se ainda nao ficou pronto); se o fetch ou a reproducao
+// falharem, cai na voz do navegador
 async function ouvirMensagem(m: Mensagem) {
   if (tocandoId === m.id) {
     pararAudio();
     return;
   }
   pararAudio();
-  const url = await gerarAudioFala(m.content);
+  let url = audioFalaRef.current.get(m.id) ?? null;
+  if (!url) {
+    url = await gerarAudioFala(m.content);
+    if (url) audioFalaRef.current.set(m.id, url);
+  }
   if (url) {
     const audio = new Audio(url);
     audioRef.current = audio;
@@ -1371,18 +1408,22 @@ async function ouvirMensagem(m: Mensagem) {
     let falhou = false;
     const limpar = () => {
       setTocandoId(null);
-      URL.revokeObjectURL(url);
       audioRef.current = null;
     };
     const falhar = () => {
       if (falhou) return;
       falhou = true;
+      // Blob com problema: revoga e tira do cache para a proxima
+      // tentativa gerar um novo
+      if (audioFalaRef.current.get(m.id) === url) audioFalaRef.current.delete(m.id);
+      URL.revokeObjectURL(url);
       limpar();
       falarComNavegador(m);
     };
     audio.onplaying = () => {
       comecou = true;
     };
+    // Nao revoga a URL no fim: ela fica no cache para re-ouvir na hora
     audio.onended = limpar;
     audio.onerror = () => {
       if (comecou) limpar();
