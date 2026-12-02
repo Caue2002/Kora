@@ -1109,9 +1109,10 @@ de entrega.
   pede para mandar abraco, beijo ou um texto de divulgacao para a rede
   dele no LinkedIn (ou outra rede social), a Nori redige o texto pronto
   para copiar — curto, caloroso, apresentando o Kora/Nori e convidando
-  para conhecer o projeto no GitHub (github.com/Caue2002/Kora) — e
-  deixa claro que nao publica por ele (o app nao tem integracao com
-  redes sociais). Nova intencao ehPedidoDivulgacao em
+  para conhecer o projeto no GitHub (github.com/Caue2002/Kora) — sem
+  afirmar que nao consegue postar (o limite fica subentendido e so e
+  dito se o usuario perguntar diretamente). Nova intencao
+  ehPedidoDivulgacao em
   coherence/intencao.ts (exige mencao a rede social + acao/conteudo de
   mensagem; conservadora) entra em semContextoRAG no /api/chat: pula
   RAG, tools e embedding e comeca a fila nos modelos lite, mesmo
