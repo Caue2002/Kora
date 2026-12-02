@@ -716,7 +716,7 @@ async function webHandler(req: Request): Promise<Response> {
     // Mensagens casuais e meta nao passam pelo RAG: instrui resposta leve
     // direto, em vez do texto de "nenhuma politica recuperada" (que empurra triagem)
     perguntaMeta
-      ? 'A mensagem pergunta sobre voce mesma (capacidades, modelos de IA, criador ou limites). Responda de forma natural, curta e clara usando a secao "Sobre voce" do seu papel — sem triagem, sem citar regras e sem inventar detalhes tecnicos.'
+      ? 'A mensagem pergunta sobre voce mesma (capacidades, modelos de IA, criador ou limites). Responda de forma natural, curta e clara usando a secao "Sobre voce" do seu papel — sem triagem, sem citar regras e sem inventar detalhes tecnicos. Se a pergunta for sobre capacidades ou modelos (nao sobre quem voce e), va direto a resposta SEM se reapresentar.'
       : semContextoRAG
         ? 'A mensagem do usuario e apenas um cumprimento, agradecimento ou reacao leve. Responda de forma breve, calorosa e natural, sem triagem, sem citar regras e sem forcar pergunta de coleta; uma pergunta curta e opcional.'
         : montarContextoRAG(busca.trechos),

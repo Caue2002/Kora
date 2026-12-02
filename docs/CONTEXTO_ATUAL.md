@@ -1201,6 +1201,13 @@ de entrega.
   A URL nao e mais revogada no onended — re-ouvir e instantaneo;
   so falha antes do play() revoga/remove do cache. Custo: 1 chamada
   /api/tts por resposta da Nori (gratuita, rate limit 30/min por IP)
+- Autoapresentacao da Nori restrita a perguntas de identidade (02/12/2026):
+  antes, "o que voce sabe fazer?" e outras perguntas meta faziam a Nori
+  se reapresentar ("sou a Nori, do Kora..."). Prompt (coherence/prompt.ts)
+  e a diretiva perguntaMeta do /api/chat agora separam identidade
+  (quem e voce, como se chama, quem te criou) de capacidades/modelos/
+  limites — estas respondem direto, sem reapresentacao, porque a
+  saudacao inicial ja cumpre esse papel
 - Latencia alta investigada e mitigada (02/12/2026): picos de 20-40s
   vinham do failover sequencial pagando ate 15s de timeout por modelo
   Gemini saturado (503 "high demand" do Google, nao cota). Env
