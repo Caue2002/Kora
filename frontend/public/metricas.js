@@ -24,7 +24,17 @@ const PRECOS_1M = {
 };
 
 const fmt = (n, d = 0) => (n ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: d });
-const usd = (n) => 'US$ ' + (n ?? 0).toFixed(4);
+// Custo estimado em USD com precisao adaptativa e separador pt-BR: no free
+// tier os valores sao fracao de centavo e toFixed(4) exibiria "US$ 0,0000"
+// para tudo. Abaixo de 1 centavo usamos 6 casas; abaixo de US$ 1, 4 casas.
+function usd(n) {
+  const v = n ?? 0;
+  const casas = v > 0 && v < 0.01 ? 6 : v > 0 && v < 1 ? 4 : 2;
+  return (
+    'US$ ' +
+    v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
+  );
+}
 
 // Tema: o chat persiste a escolha em localStorage['kora-tema'] ('escuro'|
 // 'claro') e aplica data-theme no <html> (App.tsx). Esta pagina e estatica,

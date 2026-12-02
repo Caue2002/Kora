@@ -1156,7 +1156,11 @@ de entrega.
   Correcao no mesmo pacote: sw.js servia /metricas.js cache-first e
   o painel ficava com JS velho para sempre — /metricas.html e
   /metricas.js agora passam direto pela rede e o CACHE subiu para
-  kora-v19 (limpa as copias antigas)
+  kora-v19 (limpa as copias antigas). Na mesma leva: botao "Voltar ao
+  chat" passou a fechar a aba (window.close, com fallback para
+  history.back/'/') e o formato de custo USD ganhou precisao
+  adaptativa (6 casas abaixo de 1 centavo) — toFixed(4) zerava
+  valores de free tier
 
 ## Em andamento
 
