@@ -4,7 +4,7 @@
 export { montarPromptSistema, montarContextoRAG, DIRETRIZES_PADRAO } from './prompt.js';
 export type { DiretrizesEstilo } from './prompt.js';
 export { carregarDiretrizes } from './adaptive.js';
-export { ehMensagemCasual, ehSaudacao, ehPerguntaMeta } from './intencao.js';
+export { ehMensagemCasual, ehSaudacao, ehPerguntaMeta, ehPedidoDivulgacao } from './intencao.js';
 export { detectarInjecaoPrompt } from './injecao.js';
 export { validarHeuristico, validarComLLM, ehRespostaDeRecusa } from './validacao.js';
 export type { ResultadoValidacao } from './validacao.js';

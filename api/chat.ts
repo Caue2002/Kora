@@ -28,6 +28,7 @@ import {
   ehRespostaDeRecusa,
   ehMensagemCasual,
   ehPerguntaMeta,
+  ehPedidoDivulgacao,
   detectarInjecaoPrompt,
 } from '../coherence/index.js';
 
@@ -545,9 +546,14 @@ async function webHandler(req: Request): Promise<Response> {
   // Pergunta sobre a propria agente (modelos, criador, capacidades): a
   // resposta sai do prompt, sem base de conhecimento — tambem pula o RAG
   const perguntaMeta = !imagem && ehPerguntaMeta(mensagem);
-  const semContextoRAG = mensagemCasual || perguntaMeta;
-  // Function calling so em mensagens de triagem: casuais/meta nao precisam
-  // de tools (mesmo criterio do RAG). O modelo decide quando chamar
+
+  // Pedido de mensagem/divulgacao em rede social (abraco, beijo, texto de
+  // apresentacao para o LinkedIn): a Nori redige o texto no prompt, sem
+  // base de conhecimento — tambem pula o RAG
+  const pedidoDivulgacao = !imagem && ehPedidoDivulgacao(mensagem);
+  const semContextoRAG = mensagemCasual || perguntaMeta || pedidoDivulgacao;
+  // Function calling so em mensagens de triagem: casuais/meta/divulgacao
+  // nao precisam de tools (mesmo criterio do RAG). O modelo decide quando chamar
   const comTools = !semContextoRAG;
 
   // Roteamento por intencao (SPEC-roteamento-modelos): mensagem casual ou
@@ -559,7 +565,8 @@ async function webHandler(req: Request): Promise<Response> {
   const prioridadeMinima = semContextoRAG && prioridadeLite !== null ? prioridadeLite : 1;
 
   // O embedding so e necessario para a busca RAG ou para o cache semantico.
-  // Mensagem casual/meta no meio da conversa (sem historico vazio e sem
+  // Mensagem casual/meta/divulgacao no meio da conversa (sem historico
+  // vazio e sem
   // cache elegivel) nao usa nenhum dos dois: pula a chamada ao Gemini e
   // corta uma round-trip inteira do caminho critico
   const precisaEmbedding = !semContextoRAG || cacheElegivel;

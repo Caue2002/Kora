@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ehMensagemCasual, ehSaudacao, ehPerguntaMeta } from '../coherence/intencao';
+import { ehMensagemCasual, ehSaudacao, ehPerguntaMeta, ehPedidoDivulgacao } from '../coherence/intencao';
 
 describe('deteccao de mensagem casual', () => {
   it('reconhece agradecimentos, saudos e reacoes leves', () => {
@@ -70,5 +70,23 @@ describe('deteccao de pergunta meta', () => {
     expect(ehPerguntaMeta('meu pedido nao chegou, o que faco?')).toBe(false);
     expect(ehPerguntaMeta('quem foi o entregador do meu pedido?')).toBe(false);
     expect(ehPerguntaMeta('')).toBe(false);
+  });
+});
+
+describe('deteccao de pedido de divulgacao em rede social', () => {
+  it('reconhece pedidos de abraco, beijo e texto para LinkedIn', () => {
+    expect(ehPedidoDivulgacao('manda um abraço para a rede do linkedin')).toBe(true);
+    expect(ehPedidoDivulgacao('mande um beijo para minhas conexoes do linkedin')).toBe(true);
+    expect(ehPedidoDivulgacao('faz um texto de apresentacao para o linkedin')).toBe(true);
+    expect(ehPedidoDivulgacao('escreve um recadinho para postar no linkedin')).toBe(true);
+    expect(ehPedidoDivulgacao('quero divulgar o projeto nas redes sociais')).toBe(true);
+  });
+
+  it('nao confunde outros assuntos com divulgacao', () => {
+    expect(ehPedidoDivulgacao('qual o prazo para reembolso?')).toBe(false);
+    expect(ehPedidoDivulgacao('meu pedido nao chegou, o que faco?')).toBe(false);
+    expect(ehPedidoDivulgacao('manda um abraço para o Joao')).toBe(false);
+    expect(ehPedidoDivulgacao('como esta a rede de entrega?')).toBe(false);
+    expect(ehPedidoDivulgacao('')).toBe(false);
   });
 });

@@ -749,7 +749,8 @@ de entrega.
   = comportamento anterior) e shared/models.ts exporta
   prioridadeModeloLite() — menor prioridade entre modelos 'lite' do
   catalogo (hoje 7). /api/chat usa semContextoRAG (mesmo criterio que
-  pula RAG/tools: mensagem casual ou meta, sem imagem/pedido/codigo)
+  pula RAG/tools: mensagem casual, meta ou de divulgacao em rede
+  social, sem imagem/pedido/codigo)
   para comecar a fila nos lite; triagem segue no mais forte. O
   fallback "sem folga" respeita a mesma minima. Filas de failover ja
   desciam a partir do inicial — mensagem leve nunca sobe para modelo
@@ -1100,6 +1101,18 @@ de entrega.
   FOTO_EVIDENCIA (frontend/public/logo.png em base64 — a Nori nao
   analisa o conteudo, so registra o recebimento). evals.test.ts 12/12,
   typecheck limpo
+- Mensagem de apresentacao para LinkedIn (02/12/2026): quando o usuario
+  pede para mandar abraco, beijo ou um texto de divulgacao para a rede
+  dele no LinkedIn (ou outra rede social), a Nori redige o texto pronto
+  para copiar — curto, caloroso, apresentando o Kora/Nori e convidando
+  para conhecer o projeto no GitHub (github.com/Caue2002/Kora) — e
+  deixa claro que nao publica por ele (o app nao tem integracao com
+  redes sociais). Nova intencao ehPedidoDivulgacao em
+  coherence/intencao.ts (exige mencao a rede social + acao/conteudo de
+  mensagem; conservadora) entra em semContextoRAG no /api/chat: pula
+  RAG, tools e embedding e comeca a fila nos modelos lite, mesmo
+  criterio de casual/meta. Secao "Pedidos de mensagem para rede social"
+  no prompt do sistema; testes em tests/intencao.test.ts
 
 ## Em andamento
 

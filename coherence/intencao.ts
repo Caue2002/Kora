@@ -86,3 +86,23 @@ export function ehPerguntaMeta(texto: string): boolean {
   if (limpo.length === 0) return false;
   return META_RES.some((re) => re.test(limpo));
 }
+
+// Pedido de mensagem/divulgacao em rede social (LinkedIn etc.): "manda um
+// abraco para a rede do linkedin", "faz um texto de apresentacao pro
+// linkedin", "escreve um recadinho pras minhas conexoes". A resposta e um
+// texto pronto para o usuario copiar — sai do prompt, sem base de
+// conhecimento, entao dispensam a busca RAG como as meta
+const RE_REDE_SOCIAL =
+  /\blinkedin\b|\bredes?\s+sociais?\b|\brede\b.*\bconex/;
+const RE_ACAO_OU_CONTEUDO =
+  /\b(abrac|beij|mensag|text|apresenta|divulg|post|stories|compartilh|recadinho|aviso|sauda)/;
+
+// True quando o usuario pede para redigir ou divulgar mensagem em rede
+// social. Conservador: exige mencao explicita a rede social E a uma acao
+// de envio ou a um conteudo de mensagem — "como esta a rede de entrega?"
+// ou duvida sobre disputa nunca casam
+export function ehPedidoDivulgacao(texto: string): boolean {
+  const limpo = normalizar(texto);
+  if (limpo.length === 0) return false;
+  return RE_REDE_SOCIAL.test(limpo) && RE_ACAO_OU_CONTEUDO.test(limpo);
+}
