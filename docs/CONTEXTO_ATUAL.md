@@ -1149,7 +1149,11 @@ de entrega.
   fundo #000, cartao #1c1917, bordas #292524) e metricas.js aplica o
   mesmo contrato — le a chave na carga e reage ao evento 'storage'
   para acompanhar troca de tema feita em outra aba (na mesma aba a
-  navegacao recarrega a pagina). meta theme-color acompanha o tema
+  navegacao recarrega a pagina). meta theme-color acompanha o tema.
+  Correcao no mesmo pacote: sw.js servia /metricas.js cache-first e
+  o painel ficava com JS velho para sempre — /metricas.html e
+  /metricas.js agora passam direto pela rede e o CACHE subiu para
+  kora-v19 (limpa as copias antigas)
 
 ## Em andamento
 
