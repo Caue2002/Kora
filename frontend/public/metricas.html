@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fa">
 <title>Nori — Observabilidade</title>
 <link rel="icon" href="/logo.png" />
 <style>
@@ -34,7 +35,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:
 
 /* ---------- layout: preenche a tela toda ---------- */
 .wrap{max-width:1560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;
-  padding:clamp(10px,1.8vw,24px) clamp(14px,3vw,44px) 18px;gap:12px}
+  padding:clamp(10px,1.8vw,24px) calc(clamp(14px,3vw,44px) + env(safe-area-inset-right))
+    calc(18px + env(safe-area-inset-bottom)) calc(clamp(14px,3vw,44px) + env(safe-area-inset-left));
+  gap:12px}
 
 /* ---------- header ---------- */
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -150,15 +153,55 @@ tr:hover td{background:#fafbfe}
   .meio{grid-template-columns:1fr}
   .barras{min-height:150px}
 }
+@media (max-width:760px){
+  .meio{gap:10px}
+  .card{padding:13px 14px}
+  .card h2{margin-bottom:8px}
+  /* KPIs: 2 colunas para caber os 5 cartoes sem estourar a largura */
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .kpi{padding:9px 12px}
+  .kpi .val{font-size:17px}
+  .kpi .det{font-size:10.5px}
+  /* grafico de barras: colunas mais estreitas para os 14 dias caberem */
+  .barras{gap:3px;min-height:130px}
+  .barras .col{flex:1 0 20px}
+  .barras .d{font-size:8.5px;margin-top:13px;transform:rotate(-45deg)}
+  .barras .v{width:70%}
+  /* tabelas viram cards empilhados: cada linha vira um bloco com rotulos */
+  .tabela-wrap{overflow:visible;border:0;border-radius:0;background:transparent}
+  table{min-width:0;display:block}
+  thead{display:none}
+  tbody{display:block}
+  tbody tr{
+    display:block;background:#fff;border:1px solid var(--line);border-radius:var(--r2);
+    padding:8px 12px;margin-bottom:9px;box-shadow:0 1px 3px rgba(15,23,42,.05);
+  }
+  tbody tr:hover td{background:transparent}
+  td{display:block;padding:3px 0;border-bottom:0}
+  td::before{
+    content:attr(data-label);display:block;font:700 9px var(--mono);
+    text-transform:uppercase;letter-spacing:.6px;color:var(--mut2);margin-bottom:1px;
+  }
+  td:not([data-label])::before{content:none}
+  .barra-mini{min-width:0;width:100%;max-width:160px}
+}
 @media (max-width:640px){
-  .wrap{padding:10px;gap:10px}
-  .brand img{width:34px;height:34px}
-  h1{font-size:17px}
-  .sub{font-size:10.5px}
-  .kpi .val{font-size:18px}
-  .card{padding:12px}
-  .barras{min-height:140px}
-  .barras .d{font-size:9px;margin-top:18px}
+  .wrap{padding:10px calc(10px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));gap:10px}
+  header{gap:8px}
+  .brand{gap:10px}
+  .brand img{width:32px;height:32px;border-radius:9px}
+  h1{font-size:16px}
+  .sub{font-size:10px;line-height:1.4}
+  .acoes{gap:8px}
+  .atualizado{font-size:10.5px}
+  .btn-atualizar{padding:7px 12px;font-size:12px}
+  .kpi .val{font-size:16px}
+}
+@media (max-width:400px){
+  .kpi .val{font-size:15px}
+  .kpi .det{font-size:10px}
+  .barras{min-height:115px}
+  .barras .d{font-size:8px}
 }
 </style>
 </head>

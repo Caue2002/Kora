@@ -89,11 +89,11 @@ function renderQualidade(q) {
     .slice(0, 10)
     .map(
       (r) => `<tr>
-        <td>${escapar(new Date(r.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</td>
-        <td><span class="tag">${escapar(ROTULO_SUITE[r.suite] ?? r.suite)}</span></td>
-        <td>${fmt(r.aprovados)}/${fmt(r.total)}</td>
-        <td>${r.nota_media != null ? Number(r.nota_media).toFixed(1) : '—'}</td>
-        <td>${escapar(r.origem)}</td>
+        <td data-label="Quando">${escapar(new Date(r.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</td>
+        <td data-label="Suite"><span class="tag">${escapar(ROTULO_SUITE[r.suite] ?? r.suite)}</span></td>
+        <td data-label="Aprovados">${fmt(r.aprovados)}/${fmt(r.total)}</td>
+        <td data-label="Nota média">${r.nota_media != null ? Number(r.nota_media).toFixed(1) : '—'}</td>
+        <td data-label="Origem">${escapar(r.origem)}</td>
       </tr>`,
     )
     .join('');
@@ -190,11 +190,11 @@ function render(m, qualidade) {
           const custo = (tokens / 1e6) * preco;
           const pct = maxTok > 0 ? Math.max(2, (tokens / maxTok) * 100) : 0;
           return `<tr>
-            <td><span class="tag">${escapar(x.modelo ?? '(sem modelo)')}</span></td>
-            <td>${fmt(x.total)}</td>
-            <td>${fmt(x.latencia_media_ms)} ms</td>
-            <td>${fmt(tokens)}<div class="barra-mini" style="margin-top:5px"><div style="width:${pct}%"></div></div></td>
-            <td>${usd(custo)}</td>
+            <td data-label="Modelo"><span class="tag">${escapar(x.modelo ?? '(sem modelo)')}</span></td>
+            <td data-label="Mensagens">${fmt(x.total)}</td>
+            <td data-label="Latência média">${fmt(x.latencia_media_ms)} ms</td>
+            <td data-label="Tokens totais">${fmt(tokens)}<div class="barra-mini" style="margin-top:5px"><div style="width:${pct}%"></div></div></td>
+            <td data-label="Custo equivalente*">${usd(custo)}</td>
           </tr>`;
         })
         .join('')
@@ -213,7 +213,7 @@ async function carregar() {
     const dados = await res.json().catch(() => null);
     const m = dados && dados.metricas;
     if (!m) throw new Error('API nao retornou metricas (banco indisponivel ou sem dados)');
-    render(m, qualidade);
+    render(m, dados.qualidade);
     document.getElementById('atualizado').textContent = 'atualizado ' + new Date().toLocaleTimeString('pt-BR');
   } catch (e) {
     kpis.innerHTML =

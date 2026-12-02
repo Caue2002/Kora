@@ -1113,6 +1113,16 @@ de entrega.
   RAG, tools e embedding e comeca a fila nos modelos lite, mesmo
   criterio de casual/meta. Secao "Pedidos de mensagem para rede social"
   no prompt do sistema; testes em tests/intencao.test.ts
+- Painel /metricas.html responsivo para mobile/PWA (02/12/2026):
+  breakpoint em 760px — KPIs em 2 colunas, grafico de barras com
+  colunas de 20px e labels a -45deg, e as duas tabelas (Consumo por
+  modelo e historico de evals) viram cards empilhados via
+  data-label nos <td> (rotulo exibido por td::before). Header e
+  espacamentos compactados ate 640px/400px, viewport ganhou
+  viewport-fit=cover + theme-color e o wrap usa env(safe-area-inset-*)
+  para notch do PWA. Desktop (>1100px) inalterado. Bug corrigido no
+  mesmo arquivo: render() recebia `qualidade` indefinido em vez de
+  dados.qualidade, o que derrubava o painel inteiro no catch
 
 ## Em andamento
 
