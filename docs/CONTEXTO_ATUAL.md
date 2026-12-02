@@ -652,7 +652,11 @@ de entrega.
   a animacao. pointer-events:none, fade de 450ms, paletas claro/escuro via
   data-theme. Regra do usuario: acende ao abrir e volta sempre que a
   tela passa 60s sem NENHUM sinal de vida — qualquer clique, toque,
-  tecla ou scroll em qualquer lugar apaga na hora e rearma os 60s.
+  tecla ou scroll em qualquer lugar apaga na hora e rearma os 60s,
+  EXCETO elementos marcados com data-sem-atividade (botao de tema e
+  link de metricas no cabecalho, adicionado em 02/12/2026): cliques e
+  teclas neles nao contam como atividade — a aurora nao apaga e o
+  relogio de encerramento nao renova; clique no chat continua apagando.
   Processamento congela o relogio (pausa preserva os segundos
   ociosos acumulados). Encerramento: aos 4min sem atividade com chat
   em andamento aparece banner .inatividade-aviso com contagem

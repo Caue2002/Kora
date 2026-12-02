@@ -682,9 +682,14 @@ export default function App() {
   // cobre mouse, touch e caneta), tecla, roda e scroll (capture pega
   // scroll de qualquer container) zeram os timers de inatividade. No
   // mobile todo input e touch — pointerdown cobre tudo. Movimento do
-  // mouse NAO conta: so interacao real apaga a aurora.
+  // mouse NAO conta: so interacao real apaga a aurora. Elementos marcados
+  // com data-sem-atividade (botao de tema e link de metricas no cabecalho)
+  // tambem nao contam: sao acoes de interface, nao interacao com o chat,
+  // e nao devem apagar a aurora nem renovar o relogio de encerramento.
   useEffect(() => {
-    const marcarAtividade = () => {
+    const marcarAtividade = (e: Event) => {
+      const alvo = e.target as HTMLElement | null;
+      if (alvo?.closest?.('[data-sem-atividade]')) return;
       ultimaAtividadeRef.current = Date.now();
     };
     const opcoes = { passive: true };
@@ -1479,7 +1484,9 @@ function pararAudio() {
       {/* Aurora de inatividade: overlay de luz na tela inteira — acende
           ao abrir o app e volta apos 60s sem nenhuma atividade; qualquer
           clique, toque, tecla ou scroll em qualquer lugar apaga na hora
-          e rearma o timer. pointer-events:none — ver styles.css */}
+          e rearma o timer (excecao: controles data-sem-atividade, como o
+          botao de tema e o link de metricas). pointer-events:none —
+          ver styles.css */}
       <div className={`aurora${mostrarAurora ? ' aurora-on' : ''}`} aria-hidden="true">
         {alvosAurora.map((a, i) => (
           <i
@@ -1520,6 +1527,7 @@ function pararAudio() {
           <div className="chat-acoes">
             <button
               className="btn-icon"
+              data-sem-atividade
               onClick={() => setEscuro((v) => !v)}
               title={escuro ? 'Modo claro' : 'Modo escuro'}
               aria-label="Alternar tema"
@@ -1528,6 +1536,7 @@ function pararAudio() {
             </button>
             <a
               className="btn-icon"
+              data-sem-atividade
               href="/metricas.html"
               target="_blank"
               rel="noreferrer"

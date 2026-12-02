@@ -47,7 +47,10 @@ sem atrapalhar a leitura nem o fluxo de encerramento existente.
 ### Timer de inatividade
 
 - Janela de inatividade: **60 segundos** sem atividade do usuario.
-- Atividade = qualquer sinal de vida na interface:
+- Atividade = qualquer sinal de vida na interface, **exceto** cliques e
+  teclas em elementos marcados com `data-sem-atividade` (botao de tema e
+  link de metricas no cabecalho — acoes de interface que nao interagem
+  com o chat e nao devem apagar a aurora nem renovar o relogio):
   - **Toque/clique/toque longo**: `pointerdown` cobre mouse, touch e
     caneta (Pointer Events unificado; `touchstart`/`mousedown` separados
     ficam redundantes — nao usar os tres para evitar disparo duplo);
@@ -166,6 +169,8 @@ frontend/src/           -> opcional: componente InatividadeFundo.tsx se ficar gr
       transicao suave.
 - [ ] Clique, toque (mobile), scroll ou tecla zeram o timer e escondem
       o efeito — `pointerdown`/`pointermove` + `scroll` + `keydown`.
+      Excecao: cliques/teclas em `[data-sem-atividade]` (tema, metricas)
+      NAO zeram — a aurora permanece acesa.
 - [ ] Durante `enviando`, `handoff='carregando'`, `encerrandoEm` e TTS,
       o timer fica travado em zero (efeito nao acende).
 - [ ] Voltando a um estado sem mensagens, a aurora reaparece na hora.
