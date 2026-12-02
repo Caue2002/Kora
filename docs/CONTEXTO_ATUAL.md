@@ -67,7 +67,7 @@ de entrega.
   atomica compartilhada entre instancias) com fallback em memoria;
   chat 20/min, caso-get 60/min, caso 30/min, parecer 10/min, feedback 30/min
 - Camadas de seguranca: validacao estrita de entrada (tamanho, enums,
-  whitelist de MIME/tamanho de imagem ~3MB), conversaId validado por regex,
+  whitelist de MIME/tamanho de imagem — base64 ate ~4,2M chars), conversaId validado por regex,
   prompt do sistema com regra anti-injecao, saida do LLM sanitizada por
   dominio, segredos apenas server-side, headers de seguranca no vercel.json
   (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)
@@ -227,12 +227,14 @@ de entrega.
   preserva pendencias/fatos/evidencias extraidos (antes zerava pendencias) e
   grava status "incompleto" quando a etapa anterior nao era parecer/encerrado;
   o card de encerrado exibe badge "Triagem incompleta" (ambar) ou "Encerrado"
-- Foto como evidencia simplificada: o frontend nao envia mais a imagem ao
-  modelo (sem analise visual); gera miniatura ~520px JPEG para exibir na bolha
-  do usuario (campo Mensagem.imagem) e permite envio so com foto — o texto
-  vira "Enviei uma foto como evidencia." O prompt instrui a Nori a pedir foto
-  dizendo "envie qualquer imagem ou escreva enviei" e a apenas confirmar o
-  recebimento, sem analisar o conteudo
+- Foto como evidencia: o frontend aceita arquivos de ate 10MB, comprime
+  no canvas para JPEG (~520px de miniatura para a bolha + versao de ate
+  ~1600px/q0.85 para o modelo, sempre abaixo do limite de base64 do
+  /api/chat) e envia a imagem de verdade no campo `imagem` — o Gemini
+  analisa visualmente (inline_data), provedores OpenAI-compat recebem
+  nota textual. Envio so com foto e valido: o texto vira "Enviei uma
+  foto como evidencia." O marcador MENCAO_FOTO so injeta o aviso de
+  "foto nao anexada" quando a mensagem cita foto SEM imagem real
 - Regra de ouro no prompt: dados do Kora (politicas, prazos, valores, pedidos)
   so vem do contexto recuperado ou dos fatos do usuario — proibido inventar
 - Conversa mais natural: temperatura do chat subiu para 0.4 (validacao de
@@ -1168,6 +1170,16 @@ de entrega.
   aba script-closable: o botao fecha a guia e o foco volta sozinho
   para a aba do chat; o fallback foca window.opener antes de
   history.back()/'/'
+- Anexo de foto corrigido e ampliado (02/12/2026): o frontend nao
+  enviava a imagem ao /api/chat (so a miniatura ficava na bolha), entao
+  o marcador MENCAO_FOTO fazia a Nori dizer que a foto "nao foi anexada
+  pelo clip" mesmo com anexo. Agora selecionarAnexo gera duas versoes
+  via canvas — miniatura ~520px para exibir e versao de ate ~1600px
+  JPEG q0.85 (tentativas decrescentes ate caber em 4M chars de base64,
+  limite do body na Vercel) — e enviarMensagemStream recebe o campo
+  `imagem`, que o backend ja suportava (Gemini inline_data / nota
+  textual nos provedores OpenAI-compat). Limite de arquivo subiu de
+  3MB para 10MB
 
 ## Em andamento
 
