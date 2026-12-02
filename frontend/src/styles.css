@@ -140,6 +140,55 @@ body {
   scroll-behavior: smooth;
 }
 
+/* ===== barra de rolagem fina e discreta =====
+   6px de largura, trilha transparente e polegar quase invisivel em
+   repouso. As cores derivam de --texto-suave via color-mix, entao o
+   tema claro/escuro ([data-theme]) se adapta sozinho, sem overrides.
+   Cobre as areas rolaveis do chat: mensagens, input, lista da sidebar
+   e blocos com scroll interno do markdown (tabela e codigo) */
+.chat-mensagens,
+.chat-input,
+.sidebar-lista,
+.md-tabela-wrap,
+.md-pre {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--texto-suave) 30%, transparent) transparent;
+}
+
+.chat-mensagens::-webkit-scrollbar,
+.chat-input::-webkit-scrollbar,
+.sidebar-lista::-webkit-scrollbar,
+.md-tabela-wrap::-webkit-scrollbar,
+.md-pre::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.chat-mensagens::-webkit-scrollbar-track,
+.chat-input::-webkit-scrollbar-track,
+.sidebar-lista::-webkit-scrollbar-track,
+.md-tabela-wrap::-webkit-scrollbar-track,
+.md-pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chat-mensagens::-webkit-scrollbar-thumb,
+.chat-input::-webkit-scrollbar-thumb,
+.sidebar-lista::-webkit-scrollbar-thumb,
+.md-tabela-wrap::-webkit-scrollbar-thumb,
+.md-pre::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--texto-suave) 30%, transparent);
+  border-radius: 999px;
+}
+
+.chat-mensagens::-webkit-scrollbar-thumb:hover,
+.chat-input::-webkit-scrollbar-thumb:hover,
+.sidebar-lista::-webkit-scrollbar-thumb:hover,
+.md-tabela-wrap::-webkit-scrollbar-thumb:hover,
+.md-pre::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--texto-suave) 55%, transparent);
+}
+
 .chat-vazio {
   margin: auto;
   width: 100%;

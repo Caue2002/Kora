@@ -1201,6 +1201,12 @@ de entrega.
   A URL nao e mais revogada no onended — re-ouvir e instantaneo;
   so falha antes do play() revoga/remove do cache. Custo: 1 chamada
   /api/tts por resposta da Nori (gratuita, rate limit 30/min por IP)
+- Barra de rolagem do chat personalizada (02/12/2026): fininha de 6px,
+  trilha transparente e polegar discreto (color-mix de --texto-suave,
+  30% em repouso / 55% no hover) em styles.css. Cobre .chat-mensagens,
+  .chat-input, .sidebar-lista, .md-tabela-wrap e .md-pre; como as cores
+  derivam das variaveis do tema, claro/escuro se adaptam sem override
+  (scrollbar-width/color para Firefox, ::-webkit-scrollbar para Chrome)
 
 ## Decisoes tecnicas tomadas
 
