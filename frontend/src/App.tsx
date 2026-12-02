@@ -19,6 +19,7 @@ import {
   type Conversa,
   type EstadoCaso,
   type Fonte,
+  type ImagemAnexo,
   type Mensagem,
 } from './api';
 import { formatarHoraMensagem } from './utils';
@@ -153,7 +154,9 @@ const CHAVE_TEMA = 'kora-tema';
 // No mobile/PWA o painel de metricas abre na MESMA aba (sem target=_blank):
 // o gesto de voltar do sistema (arrastar p/ direita) anda no historico do
 // navegador e retorna ao chat, que reidrata a conversa ativa do
-// sessionStorage. Em desktop (ponteiro fino) mantem a aba nova.
+// sessionStorage. Em desktop (ponteiro fino) abre em aba nova via
+// window.open no onClick — assim a aba e "script-closable" e o botao
+// "Voltar ao chat" do painel fecha a guia e devolve o foco para ca.
 const ehPonteiroFino =
   typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
 
@@ -466,9 +469,9 @@ export default function App() {
   const [perguntaEncerramentoId, setPerguntaEncerramentoId] = useState<string | null>(null);
   // Segundos restantes da contagem regressiva de encerramento (null = fora do fluxo)
   const [encerrandoEm, setEncerrandoEm] = useState<number | null>(null);
-  // Anexo de evidencia: guardamos so a miniatura (dataURL) para exibir na bolha;
-  // a imagem nao e enviada ao modelo — o agente apenas confirma o recebimento
-  const [anexo, setAnexo] = useState<{ nome: string; preview: string } | null>(null);
+  // Anexo de evidencia: preview guarda so a miniatura (dataURL) para exibir
+  // na bolha; envio e a versao comprimida que vai ao modelo no /api/chat
+  const [anexo, setAnexo] = useState<{ nome: string; preview: string; envio?: ImagemAnexo } | null>(null);
   // Perfil restaurado do sessionStorage: refresh na mesma aba mantem o
   // contexto; aba fechada zera a chave e a entrada abre no menu
   const [perfil, setPerfil] = useState<PerfilId | null>(() => {
@@ -987,30 +990,63 @@ export default function App() {
     iniciarDitadoWebSpeech();
   }
 
-  // Gera uma miniatura da imagem (max ~520px, JPEG) para exibir na bolha do chat
-  // Reduz o dataURL de ~4MB para ~50-150KB, evitando estourar o localStorage
-  function miniaturaDe(dataUrl: string, callback: (thumb: string) => void) {
-    const img = new Image();
-    img.onload = () => {
-      const max = 520;
-      const escala = Math.min(1, max / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * escala);
-      canvas.height = Math.round(img.height * escala);
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        callback(dataUrl);
-        return;
-      }
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      callback(canvas.toDataURL('image/jpeg', 0.75));
-    };
-    img.onerror = () => callback(dataUrl);
-    img.src = dataUrl;
+  // Redimensiona uma imagem via canvas e devolve um novo dataURL (JPEG).
+  // Usado tanto para a miniatura exibida na bolha quanto para a versao
+  // enviada ao modelo — o canvas re-encoda tudo como JPEG
+  function redimensionar(dataUrl: string, max: number, qualidade: number): Promise<string> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const escala = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * escala));
+        canvas.height = Math.max(1, Math.round(img.height * escala));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', qualidade));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
   }
 
-  // Le uma imagem do dispositivo como evidencia do caso (vira miniatura na bolha)
-  function selecionarAnexo(e: React.ChangeEvent<HTMLInputElement>) {
+  // Limite do dataURL de envio: o backend aceita ate ~4,2M chars de base64
+  // e o body JSON inteiro precisa caber no limite da Vercel. As tentativas
+  // partem de 1600px (detalhe suficiente para o modelo ler a evidencia) e
+  // reduzem ate caber; o arquivo original pode ter ate 10MB
+  const ENVIO_MAX_B64 = 4_000_000;
+  const ENVIO_TENTATIVAS: Array<[number, number]> = [
+    [1600, 0.85],
+    [1100, 0.8],
+    [800, 0.75],
+  ];
+
+  function base64De(dataUrl: string): string {
+    const virgula = dataUrl.indexOf(',');
+    return virgula === -1 ? dataUrl : dataUrl.slice(virgula + 1);
+  }
+
+  // Gera a versao da imagem enviada ao modelo: JPEG re-encodado em canvas,
+  // grande o bastante para o agente analisar a evidencia mas pequeno o
+  // bastante para o limite do body da API
+  async function imagemParaEnvio(dataUrl: string): Promise<ImagemAnexo> {
+    for (const [max, qualidade] of ENVIO_TENTATIVAS) {
+      const url = await redimensionar(dataUrl, max, qualidade);
+      const base64 = base64De(url);
+      if (base64.length <= ENVIO_MAX_B64) return { base64, mime: 'image/jpeg' };
+    }
+    // fallback: a miniatura de 520px sempre cabe no limite
+    const thumb = await redimensionar(dataUrl, 520, 0.75);
+    return { base64: base64De(thumb), mime: 'image/jpeg' };
+  }
+
+  // Le uma imagem do dispositivo como evidencia do caso (miniatura na bolha
+  // + versao comprimida que vai ao modelo); aceita arquivos de ate 10MB
+  async function selecionarAnexo(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -1018,17 +1054,23 @@ export default function App() {
       setErro({ mensagem: 'Envie apenas imagens (foto da evidencia).', retryTexto: '' });
       return;
     }
-    if (file.size > 3 * 1024 * 1024) {
-      setErro({ mensagem: 'Imagem muito grande (maximo 3MB).', retryTexto: '' });
+    if (file.size > 10 * 1024 * 1024) {
+      setErro({ mensagem: 'Imagem muito grande (maximo 10MB).', retryTexto: '' });
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result ?? '');
-      if (!dataUrl) return;
-      miniaturaDe(dataUrl, (thumb) => setAnexo({ nome: file.name, preview: thumb }));
-    };
-    reader.readAsDataURL(file);
+    const dataUrl = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+    if (!dataUrl) return;
+    // Preview (~520px) e envio (ate ~1600px) sao gerados em paralelo
+    const [preview, envio] = await Promise.all([
+      redimensionar(dataUrl, 520, 0.75),
+      imagemParaEnvio(dataUrl),
+    ]);
+    setAnexo({ nome: file.name, preview, envio });
   }
 
   // Fluxo unico de envio com streaming: placeholder da resposta e preenchido por deltas
@@ -1085,6 +1127,7 @@ export default function App() {
     let primeiroDelta = true;
     let textoStream = '';
     const enviouFoto = !!anexo;
+    const imagemEnvio = anexo?.envio;
 
     // Uma falha transitoria de rede/stream ganha uma segunda tentativa
     // automatica e silenciosa antes de exibir o erro para o usuario.
@@ -1093,7 +1136,8 @@ export default function App() {
     const chamarApi = async () => {
       const token = await garantirTokenTurnstile();
       try {
-        // A foto nao vai para o modelo: o agente so confirma o recebimento dela
+        // A foto vai comprimida (ate ~1600px JPEG) para o modelo analisar;
+        // a miniatura exibida na bolha continua sendo a versao pequena
         return await enviarMensagemStream(textoMsg, mensagens, (delta) => {
           textoStream += delta;
           if (primeiroDelta) {
@@ -1103,7 +1147,7 @@ export default function App() {
           setMensagens((atual) =>
             atual.map((m) => (m.id === assistId ? { ...m, content: m.content + delta } : m)),
           );
-        }, undefined, perfil ?? undefined, cid, (tool) => setEtapaStream(`tool:${tool}`), token);
+        }, imagemEnvio, perfil ?? undefined, cid, (tool) => setEtapaStream(`tool:${tool}`), token);
       } finally {
         consumirTokenTurnstile();
       }
@@ -1549,6 +1593,26 @@ function pararAudio() {
               rel="noreferrer"
               title="Painel de métricas"
               aria-label="Painel de métricas"
+              onClick={(e) => {
+                // No desktop abrimos via window.open (e nao target=_blank
+                // puro): aba criada por script e "script-closable", entao o
+                // botao "Voltar ao chat" do painel consegue window.close()
+                // e o foco retorna sozinho para esta aba. target=_blank com
+                // noreferrer implicito em noopener tornava o fechamento
+                // bloqueado e o fallback abria uma segunda aba do chat.
+                // Modificadores/botao do meio mantem o comportamento nativo.
+                if (
+                  ehPonteiroFino &&
+                  e.button === 0 &&
+                  !e.metaKey &&
+                  !e.ctrlKey &&
+                  !e.shiftKey &&
+                  !e.altKey
+                ) {
+                  e.preventDefault();
+                  window.open('/metricas.html', '_blank');
+                }
+              }}
             >
               {iconeGrafico}
             </a>

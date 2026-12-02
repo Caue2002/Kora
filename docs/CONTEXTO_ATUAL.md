@@ -1160,7 +1160,14 @@ de entrega.
   chat" passou a fechar a aba (window.close, com fallback para
   history.back/'/') e o formato de custo USD ganhou precisao
   adaptativa (6 casas abaixo de 1 centavo) — toFixed(4) zerava
-  valores de free tier
+  valores de free tier. Correcao seguinte: target=_blank implica
+  noopener e a aba nao era "script-closable", entao window.close()
+  era bloqueado e o fallback abria uma SEGUNDA aba do chat — o link
+  do cabecalho no desktop agora abre via window.open() no onClick
+  (mantidos href/target para middle-click e sem JS), o que torna a
+  aba script-closable: o botao fecha a guia e o foco volta sozinho
+  para a aba do chat; o fallback foca window.opener antes de
+  history.back()/'/'
 
 ## Em andamento
 

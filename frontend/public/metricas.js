@@ -255,14 +255,20 @@ async function carregar() {
 
 document.getElementById('btn-atualizar').addEventListener('click', carregar);
 
-// Voltar ao chat: fecha a aba do painel (window.close). O fechamento so e
-// permitido pelo navegador em abas abertas por script/link com _blank —
-// se for bloqueado, o setTimeout cai no fallback: history.back() quando ha
-// historico (mesma aba, mobile/PWA) ou navega para '/' caso contrario.
-// Se a aba fechar de verdade, o timeout nunca chega a rodar.
+// Voltar ao chat: fecha a aba do painel (window.close) — o navegador so
+// permite em abas "script-closable" (criadas por window.open, como o link
+// do cabecalho faz no desktop) e ja devolve o foco para a aba anterior.
+// Se o fechamento for bloqueado (aba aberta digitando a URL, mobile/PWA
+// em mesma aba), o fallback primeiro foca a janela opener quando existe
+// e depois faz history.back() ou navega para '/'.
 document.getElementById('btn-voltar').addEventListener('click', () => {
   window.close();
   setTimeout(() => {
+    try {
+      if (window.opener) window.opener.focus();
+    } catch {
+      /* cross-origin ou sem opener — ignora */
+    }
     if (history.length > 1) history.back();
     else location.href = '/';
   }, 300);
