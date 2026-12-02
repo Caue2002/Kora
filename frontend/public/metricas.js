@@ -245,12 +245,17 @@ async function carregar() {
 
 document.getElementById('btn-atualizar').addEventListener('click', carregar);
 
-// Voltar ao chat: com historico (mesma aba, vindo do app) usa history.back()
-// — mesmo efeito do gesto de arrastar p/ direita no mobile/PWA. Sem historico
-// (ex.: aba aberta direto ou target=_blank no desktop) navega para '/'.
+// Voltar ao chat: fecha a aba do painel (window.close). O fechamento so e
+// permitido pelo navegador em abas abertas por script/link com _blank —
+// se for bloqueado, o setTimeout cai no fallback: history.back() quando ha
+// historico (mesma aba, mobile/PWA) ou navega para '/' caso contrario.
+// Se a aba fechar de verdade, o timeout nunca chega a rodar.
 document.getElementById('btn-voltar').addEventListener('click', () => {
-  if (history.length > 1) history.back();
-  else location.href = '/';
+  window.close();
+  setTimeout(() => {
+    if (history.length > 1) history.back();
+    else location.href = '/';
+  }, 300);
 });
 
 carregar();

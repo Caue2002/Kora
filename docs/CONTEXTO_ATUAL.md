@@ -1140,8 +1140,11 @@ de entrega.
   (matchMedia('(pointer: fine)'); em touch navega na mesma aba e o
   gesto de voltar percorre o historico ate o chat, que reidrata a
   conversa ativa do sessionStorage. /metricas.html ganhou botao
-  "Voltar ao chat" no header (metricas.js: history.back() quando ha
-  historico, senao location.href='/')
+  "Voltar ao chat" no header (metricas.js: window.close() com fallback
+  para history.back() quando ha historico ou location.href='/'). O
+  botao so aparece no desktop:
+  em telas <=760px (celular/tablet, que ja tem botao fisico de voltar
+  e gesto de arrastar p/ direita) fica display:none via media query
 - Painel /metricas.html segue o tema do chat (02/12/2026): o chat
   persiste a escolha em localStorage['kora-tema'] e marca o <html>
   com data-theme="escuro"|"claro". metricas.html ganhou bloco
