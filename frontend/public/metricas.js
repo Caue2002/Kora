@@ -227,5 +227,14 @@ async function carregar() {
 }
 
 document.getElementById('btn-atualizar').addEventListener('click', carregar);
+
+// Voltar ao chat: com historico (mesma aba, vindo do app) usa history.back()
+// — mesmo efeito do gesto de arrastar p/ direita no mobile/PWA. Sem historico
+// (ex.: aba aberta direto ou target=_blank no desktop) navega para '/'.
+document.getElementById('btn-voltar').addEventListener('click', () => {
+  if (history.length > 1) history.back();
+  else location.href = '/';
+});
+
 carregar();
 setInterval(carregar, 30000);

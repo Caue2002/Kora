@@ -150,6 +150,13 @@ const CHAVE_PERFIL = 'kora-perfil';
 
 const CHAVE_TEMA = 'kora-tema';
 
+// No mobile/PWA o painel de metricas abre na MESMA aba (sem target=_blank):
+// o gesto de voltar do sistema (arrastar p/ direita) anda no historico do
+// navegador e retorna ao chat, que reidrata a conversa ativa do
+// sessionStorage. Em desktop (ponteiro fino) mantem a aba nova.
+const ehPonteiroFino =
+  typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
+
 function novoId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -1538,7 +1545,7 @@ function pararAudio() {
               className="btn-icon"
               data-sem-atividade
               href="/metricas.html"
-              target="_blank"
+              target={ehPonteiroFino ? '_blank' : undefined}
               rel="noreferrer"
               title="Painel de métricas"
               aria-label="Painel de métricas"

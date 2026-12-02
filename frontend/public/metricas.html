@@ -55,6 +55,12 @@ h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:tex
 }
 .btn-atualizar:hover{transform:translateY(-1px);box-shadow:0 10px 26px rgba(249,115,22,.45)}
 .btn-atualizar:disabled{opacity:.55;cursor:default;transform:none}
+.btn-voltar{
+  display:inline-flex;align-items:center;gap:6px;background:var(--panel);color:var(--ink);
+  border:1px solid var(--line2);font:700 12.5px var(--font);border-radius:11px;
+  padding:8px 13px;cursor:pointer;transition:.2s;
+}
+.btn-voltar:hover{border-color:var(--ciano);color:var(--azul);transform:translateY(-1px)}
 
 /* ---------- KPIs ---------- */
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
@@ -218,6 +224,7 @@ tr:hover td{background:#fafbfe}
     <div class="acoes">
       <span class="orbita" id="orbita-status" hidden aria-hidden="true"><span class="orbita-palco"><span class="orbita-luz"></span><span class="orbita-ponto"></span><span class="orbita-ponto"></span><span class="orbita-ponto"></span></span></span>
       <span class="atualizado" id="atualizado">carregando…</span>
+      <button class="btn-voltar" id="btn-voltar" type="button">&larr; Voltar ao chat</button>
       <button class="btn-atualizar" id="btn-atualizar" type="button">Atualizar</button>
     </div>
   </header>

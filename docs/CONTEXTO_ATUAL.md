@@ -1127,6 +1127,16 @@ de entrega.
   para notch do PWA. Desktop (>1100px) inalterado. Bug corrigido no
   mesmo arquivo: render() recebia `qualidade` indefinido em vez de
   dados.qualidade, o que derrubava o painel inteiro no catch
+- Voltar do painel de metricas no mobile/PWA (02/12/2026): o link do
+  header do chat abria /metricas.html com target=_blank — no PWA/
+  mobile esse novo contexto nao tem historico, entao o gesto de
+  voltar (arrastar p/ direita) nao tinha para onde ir e o app fechava.
+  Agora o link so usa target=_blank com ponteiro fino
+  (matchMedia('(pointer: fine)'); em touch navega na mesma aba e o
+  gesto de voltar percorre o historico ate o chat, que reidrata a
+  conversa ativa do sessionStorage. /metricas.html ganhou botao
+  "Voltar ao chat" no header (metricas.js: history.back() quando ha
+  historico, senao location.href='/')
 
 ## Em andamento
 
