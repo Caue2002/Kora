@@ -26,6 +26,23 @@ const PRECOS_1M = {
 const fmt = (n, d = 0) => (n ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: d });
 const usd = (n) => 'US$ ' + (n ?? 0).toFixed(4);
 
+// Tema: o chat persiste a escolha em localStorage['kora-tema'] ('escuro'|
+// 'claro') e aplica data-theme no <html> (App.tsx). Esta pagina e estatica,
+// entao repete o contrato: aplica na carga e acompanha trocas feitas em
+// OUTRA aba pelo evento 'storage' (na mesma aba a navegacao recarrega a
+// pagina, bastando ler o valor). Sem valor salvo, assume claro — mesmo
+// default do chat.
+const CHAVE_TEMA = 'kora-tema';
+function aplicarTema(escuro) {
+  document.documentElement.dataset.theme = escuro ? 'escuro' : 'claro';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = escuro ? '#000000' : '#f4f6fa';
+}
+aplicarTema(localStorage.getItem(CHAVE_TEMA) === 'escuro');
+window.addEventListener('storage', (e) => {
+  if (e.key === CHAVE_TEMA) aplicarTema(e.newValue === 'escuro');
+});
+
 function kpi(rot, val, det) {
   return `<div class="kpi"><div class="rot">${rot}</div><div class="val">${val}</div><div class="det">${det ?? ''}</div></div>`;
 }

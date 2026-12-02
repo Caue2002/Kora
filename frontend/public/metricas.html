@@ -154,6 +154,36 @@ tr:hover td{background:#fafbfe}
   100%{transform:translate(8px,0) scale(.78) rotate(90deg);opacity:.68}
 }
 
+/* ==========================================================================
+   TEMA ESPELHO DO CHAT
+   O chat persiste a escolha em localStorage['kora-tema'] e marca o <html>
+   com data-theme="escuro"|"claro" (App.tsx). Esta pagina e estatica e
+   independente, entao repete o mesmo contrato: metricas.js aplica o
+   data-theme na carga e reage ao evento 'storage' quando o usuario troca
+   de tema em OUTRA aba. As cores abaixo derivam da paleta escura do chat
+   (styles.css [data-theme='escuro']).
+   ========================================================================== */
+[data-theme='escuro']{
+  --bg:#000000; --panel:#1c1917; --panel2:#292524; --ink:#fafaf9;
+  --txt:#e7e5e4; --mut:#a8a29e; --mut2:#78716c;
+  --line:#292524; --line2:#44403c;
+}
+[data-theme='escuro'] body::before{background:
+  radial-gradient(800px 420px at 90% -10%,rgba(249,115,22,.16),transparent 60%),
+  radial-gradient(700px 420px at -10% 30%,rgba(6,182,212,.14),transparent 60%),
+  radial-gradient(800px 500px at 60% 110%,rgba(124,58,237,.14),transparent 60%),var(--bg)}
+[data-theme='escuro'] .barra{background:#292524;border-color:var(--line)}
+[data-theme='escuro'] .barra-mini{background:#292524}
+[data-theme='escuro'] .barras .v::after{background:#292524;color:var(--ink)}
+[data-theme='escuro'] .tabela-wrap{background:var(--panel)}
+[data-theme='escuro'] tr:hover td{background:#211d1b}
+[data-theme='escuro'] tbody tr{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.45)}
+[data-theme='escuro'] .tag{background:var(--panel2)}
+[data-theme='escuro'] .erro-caixa{background:#3a1d20;border-color:#7f1d1d}
+[data-theme='escuro'] .kpi,[data-theme='escuro'] .card{box-shadow:0 1px 3px rgba(0,0,0,.4)}
+[data-theme='escuro'] .kpi:hover,[data-theme='escuro'] .card:hover{box-shadow:0 8px 22px rgba(0,0,0,.5)}
+[data-theme='escuro'] .barras .v::after{box-shadow:0 4px 12px rgba(0,0,0,.5)}
+
 /* ---------- responsivo ---------- */
 @media (max-width:1100px){
   .meio{grid-template-columns:1fr}

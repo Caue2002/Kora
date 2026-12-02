@@ -1142,6 +1142,14 @@ de entrega.
   conversa ativa do sessionStorage. /metricas.html ganhou botao
   "Voltar ao chat" no header (metricas.js: history.back() quando ha
   historico, senao location.href='/')
+- Painel /metricas.html segue o tema do chat (02/12/2026): o chat
+  persiste a escolha em localStorage['kora-tema'] e marca o <html>
+  com data-theme="escuro"|"claro". metricas.html ganhou bloco
+  [data-theme='escuro'] no CSS (paleta derivada de styles.css:
+  fundo #000, cartao #1c1917, bordas #292524) e metricas.js aplica o
+  mesmo contrato — le a chave na carga e reage ao evento 'storage'
+  para acompanhar troca de tema feita em outra aba (na mesma aba a
+  navegacao recarrega a pagina). meta theme-color acompanha o tema
 
 ## Em andamento
 
