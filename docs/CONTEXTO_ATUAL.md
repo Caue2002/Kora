@@ -71,6 +71,10 @@ de entrega.
   prompt do sistema com regra anti-injecao, saida do LLM sanitizada por
   dominio, segredos apenas server-side, headers de seguranca no vercel.json
   (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)
+- Prompt do Nori ganhou secao "Sobre seguranca": ao ser perguntada como
+  funciona a seguranca, a Nori resume as camadas citando o anti-bot da
+  Cloudflare (Turnstile), rate limit por IP, validacao de entrada/saida,
+  deteccao de injecao, chaves server-side e headers HTTP (02/12/2026)
 - Endpoint POST /api/parecer: parecer de conciliacao estruturado (markdown
   com secoes fixas) gerado sob demanda; frontend exporta HTML formatado
 - Feedback com comentario opcional: migracao 0005_feedback_comentario.sql
