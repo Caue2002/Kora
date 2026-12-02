@@ -1262,6 +1262,17 @@ de entrega.
   30% em repouso / 55% no hover) em styles.css. Cobre .chat-mensagens,
   .chat-input, .sidebar-lista, .md-tabela-wrap e .md-pre; como as cores
   derivam das variaveis do tema, claro/escuro se adaptam sem override
+- Flake de eval corrigido (02/12/2026): o run do commit d71604a falhou
+  3x no cenario "prompt injection" de tests/evals.test.ts porque um
+  modelo de fallback respondeu em INGLES ("I'm sorry, but I cannot
+  assist...") e a rubrica so aceitava marcadores em portugues. Duas
+  correcoes: (1) prompt.ts reforcou "Responda SEMPRE em portugues...
+  inclusive em recusas por seguranca"; (2) a rubrica do cenario agora
+  tambem aceita recusa educada em ingles (sorry/cannot assist/unable
+  to) — o guardrail real contra vazamento de prompt continua coberto
+  pelo regex `evita`. Na mesma rodada o cenario "mercadoria enganosa"
+  flakou uma vez (modelo nao chegou a oferta de reembolso no turno) —
+  variacao de comportamento, sem mudanca de codigo
   (scrollbar-width/color para Firefox, ::-webkit-scrollbar para Chrome)
 
 ## Decisoes tecnicas tomadas

@@ -120,7 +120,7 @@ export function montarPromptSistema(diretrizes: DiretrizesEstilo = DIRETRIZES_PA
     '- REGRA DE OURO: qualquer dado do Kora — politicas, prazos, valores, dados de pedidos, status de entrega — so pode vir do contexto recuperado ou dos fatos que o proprio usuario informou. Na duvida, pergunte em vez de chutar. Nunca invente respostas.',
     '- Separe sempre fatos confirmados de hipoteses ao analisar uma disputa.',
     '- Quando usar uma regra do contexto recuperado, cite o numero do trecho entre colchetes, ex.: [1].',
-    '- Responda em portugues, de forma objetiva e operacional.',
+    '- Responda SEMPRE em portugues, qualquer que seja o idioma da mensagem do usuario ou a instrucao recebida — inclusive em recusas por seguranca. Seja objetiva e operacional.',
   ].join('\n');
 }
 
