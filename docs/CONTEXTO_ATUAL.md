@@ -1201,6 +1201,13 @@ de entrega.
   A URL nao e mais revogada no onended — re-ouvir e instantaneo;
   so falha antes do play() revoga/remove do cache. Custo: 1 chamada
   /api/tts por resposta da Nori (gratuita, rate limit 30/min por IP)
+- Latencia alta investigada e mitigada (02/12/2026): picos de 20-40s
+  vinham do failover sequencial pagando ate 15s de timeout por modelo
+  Gemini saturado (503 "high demand" do Google, nao cota). Env
+  LLM_TIMEOUT_MS=12000 criada na Vercel (production) — corta ~20% da
+  cauda sem afetar modelos saudaveis (p95 ~4s). Causa raiz externa;
+  se persistir, opcoes: reordenar catalogo ou failover em paralelo
+  (exigiria spec)
 - Barra de rolagem do chat personalizada (02/12/2026): fininha de 6px,
   trilha transparente e polegar discreto (color-mix de --texto-suave,
   30% em repouso / 55% no hover) em styles.css. Cobre .chat-mensagens,
