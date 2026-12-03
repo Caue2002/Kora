@@ -991,24 +991,6 @@ body {
   margin-bottom: 8px;
 }
 
-/* ===== retentativa de erro ===== */
-.btn-retry {
-  margin-top: 8px;
-  display: inline-block;
-  background: #b91c1c;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-retry:hover {
-  background: #991b1b;
-}
-
 /* ===== markdown completo ===== */
 .md-titulo {
   font-size: 15px;

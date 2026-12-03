@@ -1339,6 +1339,17 @@ de entrega.
   flakou uma vez (modelo nao chegou a oferta de reembolso no turno) —
   variacao de comportamento, sem mudanca de codigo
   (scrollbar-width/color para Firefox, ::-webkit-scrollbar para Chrome)
+- Retentativa automatica de envio no chat (02/12/2026): processarEnvio
+  agora tenta o /api/chat ate 3x quando a falha e transitoria (rede,
+  fallback de saturacao via x-fallback, 429, 5xx — helper
+  erroRetentavel em frontend/src/alertas.ts) com "Tentando novamente..."
+  na bolha entre tentativas (etapaStream 'retry', espera 1.2sxtentativa).
+  Erros deterministicos (400/401/403/404/405/413) nao retentam. O
+  fallback de saturacao nao e mais aceito como resposta: conta como
+  falha retentavel. Botao "Tentar novamente" removido — esgotadas as
+  tentativas, o chat-erro mostra "Erro {cod} — {texto}. Tente
+  novamente em instantes." Spec: spec/SPEC-retry-apos-erro.md (D18 em
+  DECISOES.md)
 
 ## Decisoes tecnicas tomadas
 

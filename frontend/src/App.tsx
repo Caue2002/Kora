@@ -23,7 +23,7 @@ import {
   type Mensagem,
 } from './api';
 import { formatarHoraMensagem } from './utils';
-import { ALERTA_SATURACAO, mapearErroApi, type AlertaErro } from './alertas';
+import { ALERTA_SATURACAO, erroRetentavel, mapearErroApi, type AlertaErro } from './alertas';
 import { Markdown } from './markdown';
 import Sidebar from './Sidebar';
 
@@ -439,7 +439,7 @@ export default function App() {
   const [mensagens, setMensagens] = useState<Mensagem[]>([]);
   const [entrada, setEntrada] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState<{ mensagem: string; retryTexto: string } | null>(null);
+  const [erro, setErro] = useState<{ mensagem: string } | null>(null);
   // Banner amarelo pequeno exibido por 3s quando a API retorna qualquer erro
   const [alertaApi, setAlertaApi] = useState<AlertaErro | null>(null);
   const [exportando, setExportando] = useState(false);
@@ -898,7 +898,7 @@ export default function App() {
     const texto = await transcreverAudio(blob);
     setTranscrevendo(false);
     if (!texto) {
-      setErro({ mensagem: 'Nao consegui transcrever o audio agora. Tente de novo ou digite.', retryTexto: '' });
+      setErro({ mensagem: 'Nao consegui transcrever o audio agora. Tente de novo ou digite.' });
       return;
     }
     const combinado = `${ditadoBaseRef.current} ${texto}`.trim();
@@ -916,7 +916,7 @@ export default function App() {
     };
     const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!Ctor) {
-      setErro({ mensagem: 'Ditado por voz nao suportado neste navegador.', retryTexto: '' });
+      setErro({ mensagem: 'Ditado por voz nao suportado neste navegador.' });
       return;
     }
     const rec = new Ctor();
@@ -937,7 +937,7 @@ export default function App() {
     rec.onerror = (ev) => {
       setOuvindo(false);
       if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') {
-        setErro({ mensagem: 'Microfone bloqueado. Permita o acesso nas configuracoes do navegador e tente de novo.', retryTexto: '' });
+        setErro({ mensagem: 'Microfone bloqueado. Permita o acesso nas configuracoes do navegador e tente de novo.' });
       }
     };
     reconhecimentoRef.current = rec;
@@ -1051,11 +1051,11 @@ export default function App() {
     e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setErro({ mensagem: 'Envie apenas imagens (foto da evidencia).', retryTexto: '' });
+      setErro({ mensagem: 'Envie apenas imagens (foto da evidencia).' });
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setErro({ mensagem: 'Imagem muito grande (maximo 10MB).', retryTexto: '' });
+      setErro({ mensagem: 'Imagem muito grande (maximo 10MB).' });
       return;
     }
     const dataUrl = await new Promise<string>((resolve) => {
@@ -1129,10 +1129,14 @@ export default function App() {
     const enviouFoto = !!anexo;
     const imagemEnvio = anexo?.envio;
 
-    // Uma falha transitoria de rede/stream ganha uma segunda tentativa
-    // automatica e silenciosa antes de exibir o erro para o usuario.
-    // Cada tentativa precisa de token Turnstile NOVO (uso unico): o
-    // finally consome o atual e reseta o widget para a proxima chamada
+    // Falhas transitorias de envio (rede, saturacao via fallback, 429,
+    // 5xx) ganham retentativas automaticas — ate MAX_TENTATIVAS no total
+    // — com a bolha mostrando "Tentando novamente..." entre elas. Erros
+    // deterministicos (400/401/403/404/405/413) nao retentam porque a
+    // mesma requisicao falharia igual. Cada tentativa precisa de token
+    // Turnstile NOVO (uso unico): o finally consome o atual e reseta o
+    // widget para a proxima chamada
+    const MAX_TENTATIVAS = 3;
     const chamarApi = async () => {
       const token = await garantirTokenTurnstile();
       try {
@@ -1153,28 +1157,47 @@ export default function App() {
       }
     };
 
-    try {
-      let r;
+    // Descarta o stream parcial da tentativa que falhou antes da proxima
+    const limparParcial = () => {
+      textoStream = '';
+      primeiroDelta = true;
+      setEtapaStream('contexto');
+      setMensagens((atual) =>
+        atual.map((m) => (m.id === assistId ? { ...m, content: '' } : m)),
+      );
+    };
+
+    // r fica null quando a chamada nem respondeu (rede/stream); a falha
+    // da ultima tentativa define o alerta final e se ainda ha retry
+    let r: Awaited<ReturnType<typeof chamarApi>> | null = null;
+    let ultimaFalha: { retentavel: boolean; alerta: AlertaErro } | null = null;
+
+    for (let tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
       try {
         r = await chamarApi();
       } catch {
-        // Limpa o stream parcial da tentativa que falhou e tenta de novo
-        textoStream = '';
-        primeiroDelta = true;
-        setEtapaStream('contexto');
-        setMensagens((atual) =>
-          atual.map((m) => (m.id === assistId ? { ...m, content: '' } : m)),
-        );
-        await new Promise((res) => setTimeout(res, 1200));
-        r = await chamarApi();
+        r = null;
       }
-      if (r.erro) {
-        setMensagens((atual) => atual.filter((m) => m.id !== assistId && m.id !== doUsuario.id));
-        setErro({ mensagem: r.erro, retryTexto: textoMsg });
-        setAlertaApi(mapearErroApi(r.status ?? 0, r.erro));
-      } else {
-        // Resposta 200 mas com fallback: todos os modelos falharam (saturacao)
-        if (r.fallback) setAlertaApi(ALERTA_SATURACAO);
+      ultimaFalha = !r
+        ? // Sem resposta HTTP (rede/stream): sempre retentavel, codigo 0
+          { retentavel: true, alerta: mapearErroApi(0) }
+        : r.fallback
+          ? // HTTP 200 mas fallback de saturacao: todos os modelos falharam
+            { retentavel: true, alerta: ALERTA_SATURACAO }
+          : r.erro
+            ? {
+                retentavel: erroRetentavel(r.status ?? 0),
+                alerta: mapearErroApi(r.status ?? 0, r.erro),
+              }
+            : null;
+      if (!ultimaFalha || !ultimaFalha.retentavel || tentativa === MAX_TENTATIVAS) break;
+      limparParcial();
+      setEtapaStream('retry');
+      await new Promise((res) => setTimeout(res, 1200 * tentativa));
+    }
+
+    try {
+      if (r && !r.erro && !r.fallback) {
         setMensagens((atual) =>
           atual.map((m) =>
             m.id === assistId
@@ -1206,10 +1229,23 @@ export default function App() {
         void atualizarCaso(cid, msgsFinais).then((c) => {
           if (c) setCaso(c);
         });
+      } else {
+        // Esgotou as tentativas (ou erro deterministicos na hora): remove
+        // o par e informa qual erro esta persistindo — sem botao de retry,
+        // o sistema ja tentou sozinho
+        setMensagens((atual) => atual.filter((m) => m.id !== assistId && m.id !== doUsuario.id));
+        const alerta = ultimaFalha?.alerta ?? mapearErroApi(0);
+        const deterministico = !!r?.erro && ultimaFalha?.retentavel === false;
+        setErro({
+          mensagem: deterministico
+            ? `Erro ${alerta.codigo} — ${alerta.texto}`
+            : `Erro ${alerta.codigo} — ${alerta.texto}. Tente novamente em instantes.`,
+        });
+        setAlertaApi(alerta);
       }
     } catch {
       setMensagens((atual) => atual.filter((m) => m.id !== assistId && m.id !== doUsuario.id));
-      setErro({ mensagem: 'Falha de conexao com o servidor. Tente novamente.', retryTexto: textoMsg });
+      setErro({ mensagem: 'Falha de conexao com o servidor. Tente novamente em instantes.' });
       // Falha de rede/stream: sem resposta HTTP, codigo 0
       setAlertaApi(mapearErroApi(0));
     } finally {
@@ -1687,11 +1723,13 @@ function pararAudio() {
                   {m.content === '' ? (
                     <span className="msg-status-stream msg-status-solto">
                       <IndicadorCarregando />
-                      {(etapaStream === 'gerando' || etapaStream?.startsWith('tool:')) && (
+                      {(etapaStream === 'gerando' || etapaStream === 'retry' || etapaStream?.startsWith('tool:')) && (
                         <span className="msg-status-texto">
                           {etapaStream === 'gerando'
                             ? 'Gerando resposta...'
-                            : rotuloTool(etapaStream.slice(5))}
+                            : etapaStream === 'retry'
+                              ? 'Tentando novamente...'
+                              : rotuloTool(etapaStream.slice(5))}
                         </span>
                       )}
                     </span>
@@ -1770,16 +1808,7 @@ function pararAudio() {
             ),
           )}
 
-          {erro && (
-            <div className="chat-erro">
-              {erro.mensagem}
-              {erro.retryTexto && (
-                <button className="btn-retry" onClick={() => processarEnvio(erro.retryTexto)}>
-                  Tentar novamente
-                </button>
-              )}
-            </div>
-          )}
+          {erro && <div className="chat-erro">{erro.mensagem}</div>}
           <div ref={fimRef} />
           {mostrarScroll && mensagens.length > 0 && (
             <button className="btn-scroll-fim" onClick={rolarParaFim} title="Ir para a mensagem mais recente" aria-label="Ir para o fim">

@@ -15,6 +15,14 @@ export const ALERTA_SATURACAO: AlertaErro = {
   texto: 'Saturação do modelo.',
 };
 
+// Erros transitorios: vale o sistema tentar de novo sozinho (rede,
+// cota/saturacao, indisponibilidade e timeout do servidor). Os demais
+// status (400, 401, 403, 404, 405, 413...) sao deterministicos — a
+// mesma requisicao falharia igual, entao nao ha retentativa automatica
+export function erroRetentavel(status: number): boolean {
+  return status === 0 || status === 429 || status >= 500;
+}
+
 // Converte o status HTTP (e a mensagem do servidor quando ajuda a
 // distinguir a causa) no alerta correspondente
 export function mapearErroApi(status: number, msgServidor?: string): AlertaErro {

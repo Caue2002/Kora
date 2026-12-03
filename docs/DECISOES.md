@@ -168,3 +168,24 @@ Manter atualizado a cada decisao relevante para evitar reversoes indevidas.
   "horario de reset" para elas e a marcacao de esgotado continua so na
   janela de minuto. Nao existe API de quota restante: a confirmacao
   real de renovacao e o primeiro 200 apos um 429.
+
+## D18 - Retentativa automatica de envio no cliente (sem botao manual)
+
+- Decisao: `processarEnvio` tenta o `/api/chat` ate 3 vezes quando a
+  falha e transitoria — excecao de rede/stream, fallback de saturacao
+  (`x-fallback`) ou status 0/429/5xx (helper `erroRetentavel` em
+  `frontend/src/alertas.ts`). Entre tentativas a bolha mostra
+  "Tentando novamente..." (etapa `retry`) com espera progressiva de
+  1.2s x tentativa. Erros deterministicos (400/401/403/404/405/413)
+  nao retentam. Esgotadas as tentativas, o par user+assistant e
+  removido e o `chat-erro` exibe "Erro {cod} — {texto}. Tente novamente
+  em instantes." — o botao "Tentar novamente" e o campo `retryTexto`
+  foram removidos.
+- Motivo: saturacao transitoria dos modelos se resolve sozinha em
+  segundos; exigir que o usuario reenviasse a mensagem (ou aceitar o
+  texto generico do fallback como se fosse resposta) era UX inferior.
+  O fallback de saturacao passou a contar como falha retentavel — nunca
+  e aceito como sucesso.
+- Ressalva: cada retentativa paga uma chamada `/api/chat` inteira
+  (failover dos 12 modelos + fallback interno); com saturacao real o
+  custo e de latencia para o usuario, nao de modelo extra.
