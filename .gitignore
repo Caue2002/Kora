@@ -10,3 +10,6 @@ fluxo-kora/
 
 .vercel
 .env*
+
+# IDE local
+.vscode/
