@@ -10,6 +10,10 @@ import { verificarLimite } from '../shared/ratelimit.js';
 const AVALIACOES = ['util', 'confuso', 'incompleto', 'prolixo'] as const;
 type Avaliacao = (typeof AVALIACOES)[number];
 
+// turno_id e uuid no banco: valor malformado falharia no insert com 502
+// generico — validar antes devolve 400 correto
+const TURNO_ID_VALIDO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function json(status: number, corpo: unknown): Response {
   return new Response(JSON.stringify(corpo), {
     status,
@@ -35,6 +39,13 @@ async function webHandler(req: Request): Promise<Response> {
   const avaliacao = corpo.avaliacao;
   if (typeof avaliacao !== 'string' || !(AVALIACOES as readonly string[]).includes(avaliacao)) {
     return json(400, { erro: 'Avaliacao invalida' });
+  }
+  if (
+    corpo.turnoId !== undefined &&
+    corpo.turnoId !== null &&
+    (typeof corpo.turnoId !== 'string' || !TURNO_ID_VALIDO.test(corpo.turnoId))
+  ) {
+    return json(400, { erro: 'turnoId invalido' });
   }
 
   const dados: Record<string, unknown> = {

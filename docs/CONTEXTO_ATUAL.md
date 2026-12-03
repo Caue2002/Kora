@@ -1180,6 +1180,27 @@ de entrega.
   `imagem`, que o backend ja suportava (Gemini inline_data / nota
   textual nos provedores OpenAI-compat). Limite de arquivo subiu de
   3MB para 10MB
+- Auditoria completa + fix do fallback lexical do RAG (02/12/2026):
+  revisao de todos os deploys (15 READY em producao, HEAD 6eea62e),
+  smoke test de todos os endpoints em prod e local, suite completa e
+  cenario a cenario do /api/chat. ACHADO REAL: buscaLexical
+  (rag/search.ts) nao sanitizava pontuacao dos termos — virgula,
+  parentese ou dois-pontos (sintaxe do or=() do PostgREST) quebravam
+  o filtro com erro 400 e a busca voltava VAZIA justamente quando o
+  embedding esta indisponivel (cota diaria do Gemini esgotada —
+  acontece com frequencia no free tier). Correcao: extrairTermosLexicais
+  remove pontuacao (so letras/numeros, acentuados ok), deduplica e
+  limita a 5 termos de >=3 chars — exportada para teste. Efeito:
+  consultas com pontuacao voltam a receber contexto RAG no modo
+  degradado. Secundario: /api/feedback agora valida turnoId como uuid
+  e devolve 400 (antes um valor malformado ia ao insert e voltava
+  502); modelo_id nao-inteiro tambem e ignorado. Testes novos:
+  tests/busca.test.ts (5 casos) e tests/feedback.test.ts (5 casos).
+  PENDENTE (requer SQL Editor, escrita nao autorizada nesta sessao):
+  eval_runs tem runs degradados por cota de embeddings — id 395
+  (retrieval 6/27, local) e id 400 (retrieval 6/27, ci); ate limpar e
+  a cota renovar, o workflow "Evals do Nori" segue vermelho e o
+  baseline do proximo run reprova por queda artificial >10pp
 
 ## Em andamento
 

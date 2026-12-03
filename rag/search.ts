@@ -57,12 +57,28 @@ export async function buscaHibrida(
   }
 }
 
+// Termos da consulta para o filtro ILIKE: remove pontuacao antes de montar
+// o or=() do PostgREST — virgula, parentese e dois-pontos sao sintaxe do
+// filtro, entao um termo como "pedido," quebrava a query inteira com erro
+// 400 e o fallback devolvia zero resultados justamente quando o embedding
+// estava indisponivel. So letras/numeros (inclui acentuados) permanecem
+export function extrairTermosLexicais(consulta: string): string[] {
+  const vistos = new Set<string>();
+  const termos: string[] = [];
+  for (const t of consulta.split(/\s+/)) {
+    const limpo = t.replace(/[^\p{L}\p{N}]+/gu, '');
+    if (limpo.length >= 3 && !vistos.has(limpo)) {
+      vistos.add(limpo);
+      termos.push(limpo);
+      if (termos.length === 5) break;
+    }
+  }
+  return termos;
+}
+
 // Fallback textual quando a funcao hibrida ou embeddings estao indisponiveis
 async function buscaLexical(consulta: string, limite: number): Promise<TrechoConhecimento[]> {
-  const termos = consulta
-    .split(/\s+/)
-    .filter((t) => t.length >= 3)
-    .slice(0, 5);
+  const termos = extrairTermosLexicais(consulta);
   if (termos.length === 0) return [];
 
   const filtro = termos.map((t) => `conteudo.ilike.*${t}*`).join(',');
