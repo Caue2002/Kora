@@ -1207,6 +1207,22 @@ de entrega.
   nem a reprovar o baseline do CI; quando a cota renova a suite roda
   e grava normalmente. Suite local verificada: pula em ~300ms com o
   warn esperado
+- Resiliencia de embeddings — chave reserva Gemini (03/12/2026):
+  spec/SPEC-resiliencia-embeddings.md implementada. embedTexts
+  (rag/embeddings.ts) agora monta uma FILA de chaves —
+  GEMINI_EMBEDDING_API_KEY primeiro (dedicada, criada pelo usuario em
+  projeto GCP separado no AI Studio = cota free propria de 1000/dia)
+  e GEMINI_API_KEY como reserva; em falha de uma (HTTP !ok, excecao
+  ou timeout) tenta a proxima, deduplicando chaves iguais. Antes a
+  ordem era invertida e a env dedicada nunca era usada quando a
+  principal existia. Modelo/dimensao NAO mudam (gemini-embedding-001,
+  1536 dims — vetores seguem comparaveis com o indice). Provider
+  terceiro descartado: vetores de outro modelo nao sao comparaveis.
+  Env cadastrada pelo usuario na Vercel (target production) e
+  documentada no .env.example. Testes novos: tests/embeddings.test.ts
+  (7 casos com fetch mockado). Efeito: a cota diaria de embeddings
+  dobra (~2000/dia) e esgotamento de uma chave nao degrada mais o
+  RAG — resolve a causa raiz dos runs degradados de 02/12
 
 ## Em andamento
 

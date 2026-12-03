@@ -102,7 +102,10 @@ e `SPEC-eval-retrieval`, `SPEC-roteamento-modelos` e `SPEC-eval-baseline-ci`
 (implementadas), `SPEC-fallback-camadas`, `SPEC-fundo-inatividade`,
 `SPEC-inatividade-chat`, `SPEC-turnstile` e `SPEC-cota-reset-pacifico`
 (implementadas — a ultima alinha a janela dia de cota ao fuso de reset
-de cada provedor: Gemini=America/Los_Angeles, Groq=UTC), e
+de cada provedor: Gemini=America/Los_Angeles, Groq=UTC),
+`SPEC-resiliencia-embeddings` (implementada — fila de chaves de
+embedding: GEMINI_EMBEDDING_API_KEY de projeto GCP separado primeiro,
+GEMINI_API_KEY reserva; dobra a cota diaria de embeddings), e
 `SPEC-reembolso-violacao-e-triagem` (implementada — oferta de
 reembolso conta/credito + cupom 10% em violacao de politica, regra de
 mercadoria enganosa e remocao do "Resumir caso").
