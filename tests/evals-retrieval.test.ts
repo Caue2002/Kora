@@ -11,6 +11,7 @@ import { describe, expect, it, beforeAll, afterAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buscaHibrida } from '../rag/search';
+import { embedTexts } from '../rag/embeddings';
 import { gravarEvalRun, type ResultadoCenario } from './eval_runs';
 
 function carregarEnv() {
@@ -75,7 +76,20 @@ const DATASET: CenarioRetrieval[] = [
 ];
 
 describe('Eval de retrieval do Nori (hit@4 no RAG)', () => {
-  beforeAll(carregarEnv);
+  // hit@4 mede a busca SEMANTICA: sem embedding a buscaHibrida degrada
+  // para lexical e o run gravaria um score artificialmente baixo —
+  // run degradado ja poluiu eval_runs e reprovou o baseline do CI duas
+  // vezes por cota de embeddings esgotada. Um probe decide se a suite
+  // roda de verdade; indisponivel, ela pula sem gravar eval_run
+  let embeddingsOk = false;
+  beforeAll(async () => {
+    carregarEnv();
+    if (!temCredenciais()) return;
+    embeddingsOk = (await embedTexts(['probe'])) !== null;
+    if (!embeddingsOk) {
+      console.warn('[retrieval] embedding indisponivel (cota/latencia) — suite pulada, sem gravar eval_run');
+    }
+  });
 
   // Resultado por cenario para persistir em eval_runs (migration 0020):
   // suite 'retrieval' — aprovados = trechos esperados encontrados
@@ -83,7 +97,7 @@ describe('Eval de retrieval do Nori (hit@4 no RAG)', () => {
 
   for (const cenario of DATASET) {
     it(cenario.nome, async () => {
-      if (!temCredenciais()) return;
+      if (!temCredenciais() || !embeddingsOk) return;
       try {
         const { trechos, modo } = await buscaHibrida(cenario.consulta);
         expect(trechos.length, 'busca nao retornou trechos').toBeGreaterThan(0);

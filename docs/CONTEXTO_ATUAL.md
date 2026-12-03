@@ -1197,10 +1197,16 @@ de entrega.
   502); modelo_id nao-inteiro tambem e ignorado. Testes novos:
   tests/busca.test.ts (5 casos) e tests/feedback.test.ts (5 casos).
   PENDENTE (requer SQL Editor, escrita nao autorizada nesta sessao):
-  eval_runs tem runs degradados por cota de embeddings — id 395
-  (retrieval 6/27, local) e id 400 (retrieval 6/27, ci); ate limpar e
-  a cota renovar, o workflow "Evals do Nori" segue vermelho e o
-  baseline do proximo run reprova por queda artificial >10pp
+  eval_runs tem runs degradados por cota de embeddings — ids 395
+  (retrieval 6/27, local), 400 e 405 (retrieval 6/27 e 7/29, ci);
+  395 e 400 removidos pelo usuario em 02/12 via SQL Editor, falta o
+  405. Correcao estrutural aplicada no mesmo commit: a suite
+  evals-retrieval agora faz um probe de embedTexts no beforeAll —
+  embedding indisponivel (cota/latencia) pula a suite inteira sem
+  gravar eval_run, entao runs degradados nao voltam a poluir a tabela
+  nem a reprovar o baseline do CI; quando a cota renova a suite roda
+  e grava normalmente. Suite local verificada: pula em ~300ms com o
+  warn esperado
 
 ## Em andamento
 
