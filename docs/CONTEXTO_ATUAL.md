@@ -1222,7 +1222,11 @@ de entrega.
   documentada no .env.example. Testes novos: tests/embeddings.test.ts
   (7 casos com fetch mockado). Efeito: a cota diaria de embeddings
   dobra (~2000/dia) e esgotamento de uma chave nao degrada mais o
-  RAG — resolve a causa raiz dos runs degradados de 02/12
+  RAG — resolve a causa raiz dos runs degradados de 02/12.
+  Guia de entrevista PDF atualizado em 03/12: nova secao 11
+  "Resiliencia: chave reserva de embeddings" (pag. 8, script
+  scripts/adicionar_secao_resiliencia_guia.py) e rodapes corrigidos
+  para "of 8"
 
 ## Em andamento
 
