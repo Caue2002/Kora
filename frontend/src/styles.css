@@ -711,6 +711,22 @@ body {
   }
 }
 
+/* Teclado virtual em telas de toque (sem teclado fisico): o App.tsx
+   alimenta --altura-visual/--vv-top a partir do visualViewport. Quando o
+   teclado abre, o layout encolhe para a area visivel (top relativo cobre o
+   deslocamento que o iOS aplica ao rolar o viewport visual) e as ultimas
+   mensagens continuam a vista acima do teclado; ao fechar, as vars somem
+   e o chat volta ao tamanho normal. Sem as vars (desktop, JS desligado)
+   os fallbacks reproduzem o comportamento anterior. position:relative nao
+   cria containing block para os filhos fixed (sidebar, modais) */
+@media (pointer: coarse) {
+  .layout {
+    position: relative;
+    top: var(--vv-top, 0px);
+    height: var(--altura-visual, 100dvh);
+  }
+}
+
 .chat {
   flex: 1;
   min-width: 0;

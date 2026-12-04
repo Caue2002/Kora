@@ -658,6 +658,36 @@ export default function App() {
     if (!enviando && podeFocarInput()) inputRef.current?.focus();
   }, [enviando]);
 
+  // Teclado virtual em telas de toque (celular/tablet, sem teclado fisico):
+  // o visualViewport encolhe quando o teclado abre — o meta
+  // interactive-widget=resizes-content so cobre Chrome/Android, entao no
+  // iOS Safari e webviews o layout nao encolhia e o teclado cobria as
+  // ultimas mensagens. Alimentamos --altura-visual/--vv-top (ver styles.css)
+  // para o .layout acompanhar a area visivel; ao fechar o teclado as vars
+  // voltam e o chat retorna ao tamanho normal. Desktop (pointer:fine)
+  // nao entra neste efeito.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv || !window.matchMedia('(pointer: coarse)').matches) return;
+    const raiz = document.documentElement;
+    const atualizar = () => {
+      raiz.style.setProperty('--altura-visual', `${vv.height}px`);
+      raiz.style.setProperty('--vv-top', `${vv.offsetTop}px`);
+      // Com a area visivel menor, mantem a ultima mensagem a vista
+      const el = scrollRef.current;
+      if (el) el.scrollTop = el.scrollHeight;
+    };
+    atualizar();
+    vv.addEventListener('resize', atualizar);
+    vv.addEventListener('scroll', atualizar);
+    return () => {
+      vv.removeEventListener('resize', atualizar);
+      vv.removeEventListener('scroll', atualizar);
+      raiz.style.removeProperty('--altura-visual');
+      raiz.style.removeProperty('--vv-top');
+    };
+  }, []);
+
   // Vigia a ultima mensagem: quando a Nori pergunta se pode encerrar, arma o estado
   // de encerramento pendente; qualquer outra resposta dela encerra a espera
   useEffect(() => {

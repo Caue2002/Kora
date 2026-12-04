@@ -1227,6 +1227,22 @@ de entrega.
   "Resiliencia: chave reserva de embeddings" (pag. 8, script
   scripts/adicionar_secao_resiliencia_guia.py) e rodapes corrigidos
   para "of 8"
+- Teclado virtual nao cobre mais as ultimas mensagens (04/12/2026):
+  em telas de toque (pointer:coarse — celular/tablet, sem teclado
+  fisico) o App.tsx passa a ouvir window.visualViewport e alimenta as
+  CSS vars --altura-visual (vv.height) e --vv-top (vv.offsetTop) no
+  <html>; sob @media (pointer: coarse) o .layout usa
+  height: var(--altura-visual, 100dvh) e top: var(--vv-top, 0) com
+  position:relative — o chat inteiro encolhe para a area visivel acima
+  do teclado e o scroll e fixado no fim a cada resize/scroll do
+  viewport; ao fechar o teclado as vars sao removidas e o layout volta
+  ao tamanho normal com as mensagens junto a barra de envio. Cobre os
+  casos que o interactive-widget=resizes-content nao alcanca (iOS
+  Safari e webviews, que so redimensionam o viewport visual). Desktop
+  (pointer:fine) nao entra no efeito — sem mudanca de comportamento.
+  position:relative foi escolhido de proposito: nao cria containing
+  block para os filhos position:fixed (sidebar, backdrop, modais,
+  alerta-api), ao contrario de transform
 
 ## Em andamento
 
